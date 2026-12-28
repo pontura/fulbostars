@@ -16,6 +16,10 @@ namespace Fulbo
         public SimpleJSON.JSONNode jsonNode;
 
         public SimpleJSON.JSONNode playerPacksJson;
+        /// Se dispara cuando llegan los precios de los packs de jugadores.
+        public static Action OnPlayerPacksLoaded = delegate { };
+        /// Se dispara cuando llegan rewards_and_prices.
+        public static Action OnPricesLoaded = delegate { };
 
         string today;
 
@@ -72,6 +76,7 @@ namespace Fulbo
                 else
                 {
                     SetData(www.text);
+                    OnPricesLoaded();
                     if(OnReady != null) OnReady();
                 }
             }
@@ -96,12 +101,20 @@ namespace Fulbo
                     loadingPlayerPacks = false;
                     playerPacksJson = SimpleJSON.JSON.Parse(www.text);
                     today = Utils.Today(DB.DBManager.Instance.versionMode == DB.DBManager.versionModes.PROD);
+                    OnPlayerPacksLoaded();
                 }
             }
         }
 
+        /// En Start se saltean si el modo todavía era PARTYMODE (antes del login): se piden al necesitarlos.
+        public void EnsureLoaded()
+        {
+            if (jsonNode == null) LoadData(null);
+            if (playerPacksJson == null) StartCoroutine(GetPlayerPacksPrices());
+        }
+
         public SimpleJSON.JSONNode GetPlayerPacks(string packKey, string qKey) {
-            if (Utils.Today(DB.DBManager.Instance.versionMode == DB.DBManager.versionModes.PROD) != today)
+            if (playerPacksJson == null || Utils.Today(DB.DBManager.Instance.versionMode == DB.DBManager.versionModes.PROD) != today)
                 StartCoroutine(GetPlayerPacksPrices()); // refresca precios (ofertas del día)
             if (playerPacksJson == null) return null;
             return playerPacksJson[packKey][qKey];

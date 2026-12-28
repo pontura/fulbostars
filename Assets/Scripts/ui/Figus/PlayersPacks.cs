@@ -14,6 +14,17 @@ namespace Fulbo.UI.Shop
         PlayersPackButton[] buttons;
         bool pricesLoaded;
 
+        void Awake() { PricesData.OnPlayerPacksLoaded += OnPricesLoaded; }
+        void OnDestroy() { PricesData.OnPlayerPacksLoaded -= OnPricesLoaded; }
+
+        void OnPricesLoaded()
+        {
+            if (buttons == null) return; // todavía no se abrió el shop: se arma en Init
+            Init();
+            foreach (PlayersPackButton c in buttons)
+                c.OnRestart();
+        }
+
         public void Init()
         {
             pricesLoaded = Data.Instance.pricesData.playerPacksJson != null;

@@ -84,6 +84,7 @@ namespace Fulbo.UI.Shop
             Invoke("DelayedBack", 0.5f);
             StartCoroutine(DBManager.Instance.DbEnergy.GetPriceFromServerCoroutine(null));
             Data.Instance.ui.ShowHardOnShop(true);
+            Data.Instance.pricesData.EnsureLoaded();
 
             if (initDone) return;
             initDone = true;    

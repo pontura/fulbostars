@@ -103,8 +103,22 @@ namespace Fulbo.UI
         void SetSelected()
         {
             if (button == null) return;
-            if (anim != null)
+            if (anim != null && HasIsOnParam())
                 anim.SetBool("isOn", isSelected);
+        }
+        static readonly int IsOnHash = Animator.StringToHash("isOn");
+        int hasIsOn = -1; // -1 sin revisar, 0 no, 1 sí
+        bool HasIsOnParam()
+        {
+            // Muchos animators de botones no tienen "isOn": evitar el warning (con stack trace) en cada llamada.
+            if (hasIsOn == -1 || anim.runtimeAnimatorController == null)
+            {
+                hasIsOn = 0;
+                if (anim.runtimeAnimatorController == null) return false;
+                foreach (AnimatorControllerParameter p in anim.parameters)
+                    if (p.nameHash == IsOnHash && p.type == AnimatorControllerParameterType.Bool) { hasIsOn = 1; break; }
+            }
+            return hasIsOn == 1;
         }
         public void Anim(string animName)
         {

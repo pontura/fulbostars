@@ -17,8 +17,16 @@ namespace Purchasing.UI
         int id;
         bool busy;
 
-        void Awake() { BuyingConsumables.OnPricesReady += RefreshPrices; }
-        void OnDestroy() { BuyingConsumables.OnPricesReady -= RefreshPrices; }
+        void Awake()
+        {
+            BuyingConsumables.OnPricesReady += RefreshPrices;
+            PricesData.OnPricesLoaded += RefreshPrices;
+        }
+        void OnDestroy()
+        {
+            BuyingConsumables.OnPricesReady -= RefreshPrices;
+            PricesData.OnPricesLoaded -= RefreshPrices;
+        }
 
         public void Init()
         {

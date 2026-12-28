@@ -104,6 +104,7 @@ namespace Fulbo.UI
         }
         public void Select(int id)
         {
+            highlightedID = id;
             if (type == types.CLASSIC)
                 SelectClassic(id);
             else if (type == types.SCROLLEABLE)
@@ -129,12 +130,19 @@ namespace Fulbo.UI
                 OnTabClicked(all[id]);else Debug.LogError("Shop Tab Item > Count");
         }
 
+        int highlightedID = -1;
         public void HighlightTab(float scrollValue) {
-            List<ListItemData> lids = all.OrderBy(x => Mathf.Abs(scrollValue - x.pos_scroll_x)).ToList();
-            if (lids.Count > 0) {
-                foreach (ButtonCustom b in buttons)
-                    b.OnSelected(lids[0].id==b.buttonID);
+            // Se llama en cada frame de scroll: buscar la más cercana sin LINQ y solo tocar los botones si cambió.
+            ListItemData closest = null;
+            float best = float.MaxValue;
+            foreach (ListItemData x in all) {
+                float dist = Mathf.Abs(scrollValue - x.pos_scroll_x);
+                if (dist < best) { best = dist; closest = x; }
             }
+            if (closest == null || closest.id == highlightedID) return;
+            highlightedID = closest.id;
+            foreach (ButtonCustom b in buttons)
+                b.OnSelected(closest.id == b.buttonID);
         }
     }
 }
