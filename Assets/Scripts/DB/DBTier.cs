@@ -17,7 +17,7 @@ namespace Fulbo.DB
         }
         public void Save(DBUserData.DBCharacterData uData, System.Action<bool, string> OnSuccess)
         {
-            string url = DBManager.Instance.URL + "users/" + DBManager.Instance.Email + "/characters/" + uData.id + "/tier";
+            string url = DBManager.Instance.URL + "users/me/characters/" + uData.id + "/tier";
             print("SAVE Tier: " + url);
 
             int id = uData.id;

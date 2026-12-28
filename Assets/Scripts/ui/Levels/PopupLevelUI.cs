@@ -125,18 +125,18 @@ namespace Fulbo.UI
         }
         public void Clicked(int id) //PLAY NOW
         {
-            //if (id == 0)
-            //{
-            //    AudioManager.Instance.PlaySoundOneShot("ui", "ui/ui_play_now");
+            if (id == 0)
+            {
+                AudioManager.Instance.PlaySoundOneShot("ui", "ui/ui_play_now");
 
-            //    Data.Instance.matchData.InitLevel(CupsData.Instance.GetActualLevel());
-            //    GetComponent<MyTeamSelector>().InitMyTeamSelector();
-            //  //  GetComponent<StoryModeLevelsUI>().Reset();
-            //}
-            //else if (id == 2) // buy energy:s
-            //{
-            //    Events.BuyEnergyPopup(true);
-            //}
+                Data.Instance.matchData.InitLevel(CupsData.Instance.GetActualLevel());
+                GetComponent<StoryTeamSelector>().InitMyTeamSelector();
+              //  GetComponent<StoryModeLevelsUI>().Reset();
+            }
+            else if (id == 2) // buy energy:s
+            {
+                Events.BuyEnergyPopup(true);
+            }
             Close();
         }
         //public int rewardScore;

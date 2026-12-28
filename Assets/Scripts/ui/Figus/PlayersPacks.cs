@@ -12,9 +12,11 @@ namespace Fulbo.UI.Shop
         [SerializeField] Text title;
         [SerializeField] Transform container;
         PlayersPackButton[] buttons;
+        bool pricesLoaded;
 
         public void Init()
         {
+            pricesLoaded = Data.Instance.pricesData.playerPacksJson != null;
             title.text = Data.Instance.texts.Get("PlayerPacks_title");
             int _id = 0;
             buttons = container.GetComponentsInChildren<PlayersPackButton>();
@@ -48,6 +50,8 @@ namespace Fulbo.UI.Shop
         }
         public void SetActive()
         {
+            // El shop se arma al entrar al MainMenu, a veces antes de que lleguen los precios de los packs.
+            if (!pricesLoaded || buttons == null) Init();
             foreach (PlayersPackButton c in buttons)
                 c.OnRestart();
         }

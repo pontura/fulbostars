@@ -28,7 +28,7 @@ namespace Fulbo.Game.Tutorial
             otherCharacter.stats.random_jump_a_dash = 0;
 
             Fulbo.Game.GameManager.Instance.ball.transform.localPosition = new Vector3(4, 2, 0);
-            Fulbo.Game.GameManager.Instance.ball.rb.velocity = Vector3.zero;
+            Fulbo.Game.GameManager.Instance.ball.rb.linearVelocity = Vector3.zero;
             Fulbo.Game.GameManager.Instance.cameraInGame.ForcePositionTo(Fulbo.Game.GameManager.Instance.ball.transform);
             Fulbo.Game.GameManager.Instance.cameraInGame.OnSetTarget(Fulbo.Game.GameManager.Instance.ball.transform);
             SetInitCharacter(otherCharacter);

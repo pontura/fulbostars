@@ -46,18 +46,26 @@ namespace Fulbo
         void LoadCups()
         {
             Events.OnLoading("Load Cups");
-            CupsData.Instance.OnLoad(LoadPositions);
+            // Modo historia: además de las copas hacen falta sus niveles y los cofres (estaban comentados
+            // en la versión de PC, que solo usa el modo fiesta).
+            if (Data.Instance.mode == Data.modes.PARTYMODE)
+                CupsData.Instance.OnLoad(LoadPositions);
+            else
+                CupsData.Instance.OnLoad(LoadCupsLevels);
         }
-        //void LoadCupsLevels()
-        //{
-        //    Events.OnLoading("Load Cups Levels");
-        //    CupsData.Instance.levels.OnLoad(LoadChests);
-        //}
-        //void LoadChests()
-        //{
-        //    Events.OnLoading("Load Cofres");
-        //    ChestsData.Instance.OnLoad(LoadPositions);
-        //}
+        void LoadCupsLevels()
+        {
+            Events.OnLoading("Load Cups Levels");
+            CupsData.Instance.levels.OnLoad(LoadChests);
+        }
+        void LoadChests()
+        {
+            Events.OnLoading("Load Cofres");
+            if (ChestsData.Instance != null)
+                ChestsData.Instance.OnLoad(LoadPositions);
+            else
+                LoadPositions();
+        }
         //void LoadMundialData()
         //{
         //    Events.OnLoading("Mundial Data");

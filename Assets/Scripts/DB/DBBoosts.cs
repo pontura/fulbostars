@@ -16,7 +16,7 @@ namespace Fulbo.DB
         public void SendBoost(string type, System.Action<bool, string> OnSuccess)
         {
             int match = DB.DBManager.Instance.DbTrack.GetLastMatchTracked();
-            string url = DBManager.Instance.URL + "users/" + DBManager.Instance.Email + "/track/" + match + "/boost/" + type;
+            string url = DBManager.Instance.URL + "users/me/track/" + match + "/boost/" + type;
             Debug.Log("DB Boosts : " + url);
 
             string hashText =

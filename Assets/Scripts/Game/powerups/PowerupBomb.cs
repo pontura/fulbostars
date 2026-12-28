@@ -57,13 +57,13 @@ namespace Fulbo.Game.Powerups
             //    asset.transform.localScale = new Vector2(-1, 1);
             //else
             //    asset.transform.localScale = new Vector2(1, 1);
-            rb.velocity = transform.forward * speed * Time.fixedDeltaTime;
+            rb.linearVelocity = transform.forward * speed * Time.fixedDeltaTime;
         }
         void Idle()
         {
             if (state != states.IDLE)
             {
-                rb.velocity = Vector3.zero;
+                rb.linearVelocity = Vector3.zero;
                 state = states.IDLE;
                // anim.Play("idle");
             }

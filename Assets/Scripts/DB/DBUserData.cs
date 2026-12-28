@@ -190,6 +190,7 @@ namespace Fulbo.DB
             public int hard_currency;
             public string country;
             public int daily_reward_chest_count;
+            public List<string> linkedProviders; // proveedores vinculados (Play Games, Google...). Vacío = invitado
             //[HideInInspector] 
             public string game_data;
             public DBGameData.Content gameData;
@@ -299,14 +300,19 @@ namespace Fulbo.DB
         IEnumerator LoadUserDataC(System.Action OnSuccess, string url)
         {
             WWWForm form = new WWWForm();
+            yield return DBManager.Instance.EnsureToken();
             UnityWebRequest www = UnityWebRequest.Get(url);
+            DBManager.Instance.AddAuthHeader(www);
 
             print("[GET] " + url);
 
             yield return www.SendWebRequest();
 
-            if (www.isNetworkError)
-                Debug.LogError(string.Format("{0}: {1}", www.url, www.error));
+            if (www.result != UnityWebRequest.Result.Success)
+                {
+                    Debug.LogError(string.Format("{0}: {1} {2}", www.url, www.error, www.downloadHandler.text));
+                    Events.OnPopup("ERROR: Could not load user data", () => LoadUserData(OnSuccess));
+                }
             else
             {
                 string s = www.downloadHandler.text;
@@ -555,7 +561,7 @@ namespace Fulbo.DB
         public void Delete(System.Action<bool, string> OnSuccess)
         {
             string email = DB.DBManager.Instance.Email;
-            DBManager.Instance.Request(DBManager.Instance.URL + "users/" + email, "{}", OnSuccess, "DELETE", "");
+            DBManager.Instance.Request(DBManager.Instance.URL + "users/me", "{}", OnSuccess, "DELETE", "");
         }
     }
 }

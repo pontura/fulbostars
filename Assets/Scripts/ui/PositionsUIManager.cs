@@ -15,7 +15,7 @@ namespace Fulbo.UI
         public PositionsUIThumb thumb;
         public Vector2 scaleFactor;
         public List<PositionsUIThumb> all;
-        public MyTeamSelector myTeamSelector;
+        public MonoBehaviour myTeamSelector; // StoryTeamSelector (Levels) o MyTeamSelector (party)
 
         //opponents
         public void Init(CharactersPositions.PositionsData data, List<int> characters, int positionTeamID)
@@ -61,18 +61,16 @@ namespace Fulbo.UI
 
         public void OnClick(int uniqueID)
         {
-            //myTeamSelector.OnSelectCharacterForReplace(uniqueID);
-            //print("SELECT PositionsUIThumb uniqueID + " + uniqueID);
-            //foreach (PositionsUIThumb positionsUIThumb in all)
-            //{
-            //    if (myTeamSelector.state == MyTeamSelector.states.REPLACING && positionsUIThumb.uniqueID == uniqueID)// && positionsUIThumb.isGoalKeeper == cData.isGoalkeeper)
-            //    {
-            //        print("SELECT PositionsUIThumb uniqueID + " + positionsUIThumb.uniqueID + "cData.uniqueID" + uniqueID);
-            //        positionsUIThumb.SetSelected(true);
-            //    }
-            //    else
-            //        positionsUIThumb.SetSelected(false);
-            //}
+            StoryTeamSelector story = myTeamSelector as StoryTeamSelector;
+            if (story == null) return;
+            story.OnSelectCharacterForReplace(uniqueID);
+            foreach (PositionsUIThumb positionsUIThumb in all)
+            {
+                if (story.state == StoryTeamSelector.states.REPLACING && positionsUIThumb.uniqueID == uniqueID)
+                    positionsUIThumb.SetSelected(true);
+                else
+                    positionsUIThumb.SetSelected(false);
+            }
         }
         public void Reset()
         {

@@ -1,244 +1,221 @@
-using UnityEngine;
-using UnityEngine.UI;
 using System;
-using System.Collections.Generic;
-
+using GoogleMobileAds.Api;
+using GoogleMobileAds.Ump.Api;
+using UnityEngine;
 
 namespace Fulbo.Admob
 {
+    // Publicidad con Google AdMob (plugin Google Mobile Ads, Assets/GoogleMobileAds).
+    // El juego pide anuncios solo por eventos:
+    //   Events.AdsWatchVideo(ok => ...)        rewarded: ok = true si el jugador lo vio completo
+    //   Events.AdsWatchInterstitial(ok => ...) interstitial: se llama al cerrarse (o enseguida si no hay)
+    // El App ID real va en Assets > Google Mobile Ads > Settings (lo agrega al AndroidManifest en el build).
     public class AdsManager : MonoBehaviour
     {
-        const string SDK = "L7vO47bBhwCQmKqSKdCzZeSm27sgKRQQyJQbT7qVtrFyZIzKZ4l_4KJ2sT1_hs70gCVuEBEDbaoxzxPBeQRG1u";
+        // Bloques reales de la cuenta de AdMob (app "Fulbo Stars").
+        const string RewardedId = "ca-app-pub-8020375677236495/1558988933";
+        const string InterstitialId = "ca-app-pub-8020375677236495/1129412397";
 
-        string rewardedAdUnitId = "a27bce0b3dc74635";
-        string interstitialAdUnitId = "6b2cd31ef1cb3be1";
+        // Bloques de prueba de Google: en el Editor, en DEV y en builds de desarrollo.
+        // Nunca mirar ni tocar los anuncios reales propios: AdMob puede suspender la cuenta por tráfico inválido.
+        const string TestRewardedId = "ca-app-pub-3940256099942544/5224354917";
+        const string TestInterstitialId = "ca-app-pub-3940256099942544/1033173712";
 
-        int retryAttempt;
-        
-        public void Start()
+        RewardedAd rewarded;
+        InterstitialAd interstitial;
+        bool initialized;
+        bool loadingRewarded;
+        bool loadingInterstitial;
+        int rewardedRetries;
+        int interstitialRetries;
+
+        Action<bool> onRewardedDone;
+        Action<bool> onInterstitialDone;
+        bool rewardEarned;
+
+        bool UseTestAds =>
+            Application.isEditor
+            || Debug.isDebugBuild
+            || DB.DBManager.Instance == null
+            || DB.DBManager.Instance.versionMode == DB.DBManager.versionModes.DEV;
+
+        string RewardedUnit => UseTestAds ? TestRewardedId : RewardedId;
+        string InterstitialUnit => UseTestAds ? TestInterstitialId : InterstitialId;
+
+        void Start()
         {
-
-//#if UNITY_IOS
-//        rewardedAdUnitId = "5d7209eed1474617";
-//#endif
-//            if (DB.DBManager.Instance.versionMode == DB.DBManager.versionModes.PROD)
-//            {
-//                MaxSdkCallbacks.OnSdkInitializedEvent += (MaxSdkBase.SdkConfiguration sdkConfiguration) =>
-//                {
-//                    InitializeRewardedAds();
-//                    InitializeIntersititialAds();
-//                };
-//            }
-//            else
-//            {
-//                MaxSdkCallbacks.OnSdkInitializedEvent += (MaxSdkBase.SdkConfiguration sdkConfiguration) =>
-//                {
-//                    // AppLovin SDK is initialized, start loading ads
-//                    InitializeRewardedAds();
-//                    InitializeIntersititialAds();
-//                    MaxSdk.ShowMediationDebugger();
-//                };
-//            }
-
-//            MaxSdk.SetSdkKey(SDK);
-//            //MaxSdk.SetUserId(USER_ID);
-//            MaxSdk.InitializeSdk();
-
             Events.AdsWatchVideo += AdsWatchVideo;
             Events.AdsWatchInterstitial += AdsWatchInterstitial;
+
+            // Los callbacks del SDK llegan en el hilo de Android: así se ejecutan en el de Unity.
+            MobileAds.RaiseAdEventsOnUnityMainThread = true;
+            RequestConsentThenInit();
         }
-        public void OnDestroy()
+
+        void OnDestroy()
         {
             Events.AdsWatchVideo -= AdsWatchVideo;
             Events.AdsWatchInterstitial -= AdsWatchInterstitial;
-        }
-       
-        System.Action<bool> OnReady;
-        void AdsWatchVideo(System.Action<bool> OnReady)
-        {
-            this.OnReady = OnReady;
-            ShowRewardedAd();
-        }
-        void AdsWatchInterstitial(System.Action<bool> OnReady)
-        {
-            this.OnReady = OnReady;
-            ShowInterstitialAd();
-        }
-        private void ShowRewardedAd()
-        {
-            //if (MaxSdk.IsRewardedAdReady(rewardedAdUnitId))
-            //{
-            //    Debug.Log("ADS AdsWatchVideo");
-            //    MaxSdk.ShowRewardedAd(rewardedAdUnitId);
-            //} else {
-            //    Events.OnPopup(Data.Instance.texts.Get("no_available_ads"), () => OnReady(false));
-            //}
-        }
-        private void ShowInterstitialAd()
-        {
-            //if (MaxSdk.IsInterstitialReady(interstitialAdUnitId))
-            //{
-            //    Debug.Log("ADS Interstitial");
-            //    MaxSdk.ShowInterstitial(interstitialAdUnitId);
-            //}
+            if (rewarded != null) rewarded.Destroy();
+            if (interstitial != null) interstitial.Destroy();
         }
 
-        public void InitializeIntersititialAds()
-        {
-            // Attach callback
-            //MaxSdkCallbacks.Interstitial.OnAdLoadedEvent += OnInterstitialLoadedEvent;
-            //MaxSdkCallbacks.Interstitial.OnAdLoadFailedEvent += OnInterstitialLoadFailedEvent;
-            //MaxSdkCallbacks.Interstitial.OnAdDisplayedEvent += OnInterstitialDisplayedEvent;
-            //MaxSdkCallbacks.Interstitial.OnAdClickedEvent += OnInterstitialClickedEvent;
-            //MaxSdkCallbacks.Interstitial.OnAdHiddenEvent += OnInterstitialHiddenEvent;
-            //MaxSdkCallbacks.Interstitial.OnAdDisplayFailedEvent += OnInterstitialAdFailedToDisplayEvent;
+        // ---------- consentimiento (GDPR / Reino Unido) e inicialización ----------
 
-            // Load the first rewarded ad
+        void RequestConsentThenInit()
+        {
+            // Si ya dio consentimiento en una sesión anterior, se puede empezar a cargar enseguida.
+            if (ConsentInformation.CanRequestAds()) Init();
+
+            ConsentInformation.Update(new ConsentRequestParameters(), updateError =>
+            {
+                if (updateError != null)
+                {
+                    Debug.LogWarning("[Ads] Consentimiento: " + updateError.Message);
+                    if (ConsentInformation.CanRequestAds()) Init();
+                    return;
+                }
+                // Muestra el formulario solo donde la ley lo exige (Europa, Reino Unido, etc.).
+                ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
+                {
+                    if (formError != null) Debug.LogWarning("[Ads] Formulario de consentimiento: " + formError.Message);
+                    if (ConsentInformation.CanRequestAds()) Init();
+                });
+            });
+        }
+
+        void Init()
+        {
+            if (initialized) return;
+            initialized = true;
+            MobileAds.Initialize(status =>
+            {
+                Debug.Log("[Ads] AdMob inicializado" + (UseTestAds ? " (anuncios de prueba)" : ""));
+                LoadRewarded();
+                LoadInterstitial();
+            });
+        }
+
+        // ---------- rewarded ----------
+
+        void LoadRewarded()
+        {
+            if (loadingRewarded || (rewarded != null && rewarded.CanShowAd())) return;
+            loadingRewarded = true;
+            RewardedAd.Load(RewardedUnit, new AdRequest(), (ad, error) =>
+            {
+                loadingRewarded = false;
+                if (error != null || ad == null)
+                {
+                    Debug.LogWarning("[Ads] Rewarded no cargó: " + (error != null ? error.GetMessage() : "sin anuncio"));
+                    RetryLater(nameof(LoadRewarded), ++rewardedRetries);
+                    return;
+                }
+                rewardedRetries = 0;
+                if (rewarded != null) rewarded.Destroy();
+                rewarded = ad;
+                rewarded.OnAdFullScreenContentClosed += OnRewardedClosed;
+                rewarded.OnAdFullScreenContentFailed += err =>
+                {
+                    Debug.LogWarning("[Ads] Rewarded no se pudo mostrar: " + err.GetMessage());
+                    FinishRewarded(false);
+                };
+            });
+        }
+
+        void AdsWatchVideo(Action<bool> onDone)
+        {
+            if (rewarded == null || !rewarded.CanShowAd())
+            {
+                LoadRewarded();
+                Events.OnPopup(Data.Instance.texts.Get("no_available_ads"), () => { if (onDone != null) onDone(false); });
+                return;
+            }
+            onRewardedDone = onDone;
+            rewardEarned = false;
+            PauseGame(true);
+            rewarded.Show(reward => rewardEarned = true);
+        }
+
+        void OnRewardedClosed()
+        {
+            FinishRewarded(rewardEarned);
+        }
+
+        void FinishRewarded(bool ok)
+        {
+            PauseGame(false);
+            if (rewarded != null) { rewarded.Destroy(); rewarded = null; }
+            LoadRewarded(); // el siguiente, para que esté listo
+            Action<bool> cb = onRewardedDone;
+            onRewardedDone = null;
+            if (cb != null) cb(ok);
+        }
+
+        // ---------- interstitial ----------
+
+        void LoadInterstitial()
+        {
+            if (loadingInterstitial || (interstitial != null && interstitial.CanShowAd())) return;
+            loadingInterstitial = true;
+            InterstitialAd.Load(InterstitialUnit, new AdRequest(), (ad, error) =>
+            {
+                loadingInterstitial = false;
+                if (error != null || ad == null)
+                {
+                    Debug.LogWarning("[Ads] Interstitial no cargó: " + (error != null ? error.GetMessage() : "sin anuncio"));
+                    RetryLater(nameof(LoadInterstitial), ++interstitialRetries);
+                    return;
+                }
+                interstitialRetries = 0;
+                if (interstitial != null) interstitial.Destroy();
+                interstitial = ad;
+                interstitial.OnAdFullScreenContentClosed += () => FinishInterstitial();
+                interstitial.OnAdFullScreenContentFailed += err =>
+                {
+                    Debug.LogWarning("[Ads] Interstitial no se pudo mostrar: " + err.GetMessage());
+                    FinishInterstitial();
+                };
+            });
+        }
+
+        void AdsWatchInterstitial(Action<bool> onDone)
+        {
+            // Un interstitial nunca debe trabar el juego: si no hay, se sigue de largo.
+            if (interstitial == null || !interstitial.CanShowAd())
+            {
+                LoadInterstitial();
+                if (onDone != null) onDone(true);
+                return;
+            }
+            onInterstitialDone = onDone;
+            PauseGame(true);
+            interstitial.Show();
+        }
+
+        void FinishInterstitial()
+        {
+            PauseGame(false);
+            if (interstitial != null) { interstitial.Destroy(); interstitial = null; }
             LoadInterstitial();
+            Action<bool> cb = onInterstitialDone;
+            onInterstitialDone = null;
+            if (cb != null) cb(true);
         }
 
-        public void InitializeRewardedAds()
+        // ---------- utilidades ----------
+
+        // Reintenta con espera creciente (2, 4, 8... hasta 64 segundos), como recomienda AdMob.
+        void RetryLater(string method, int attempt)
         {
-            // Attach callback
-            //MaxSdkCallbacks.Rewarded.OnAdLoadedEvent += OnRewardedAdLoadedEvent;
-            //MaxSdkCallbacks.Rewarded.OnAdLoadFailedEvent += OnRewardedAdLoadFailedEvent;
-            //MaxSdkCallbacks.Rewarded.OnAdDisplayedEvent += OnRewardedAdDisplayedEvent;
-            //MaxSdkCallbacks.Rewarded.OnAdClickedEvent += OnRewardedAdClickedEvent;
-            //MaxSdkCallbacks.Rewarded.OnAdRevenuePaidEvent += OnRewardedAdRevenuePaidEvent;
-            //MaxSdkCallbacks.Rewarded.OnAdHiddenEvent += OnRewardedAdHiddenEvent;
-            //MaxSdkCallbacks.Rewarded.OnAdDisplayFailedEvent += OnRewardedAdFailedToDisplayEvent;
-            //MaxSdkCallbacks.Rewarded.OnAdReceivedRewardEvent += OnRewardedAdReceivedRewardEvent;
-
-            // Load the first rewarded ad
-            LoadRewardedAd();
+            float delay = Mathf.Pow(2, Mathf.Clamp(attempt, 1, 6));
+            Invoke(method, delay);
         }
 
-        private void LoadRewardedAd()
+        // Mientras se ve el anuncio, el juego no suena.
+        void PauseGame(bool paused)
         {
-        //    MaxSdk.LoadRewardedAd(rewardedAdUnitId);
+            AudioListener.pause = paused;
         }
-        private void LoadInterstitial()
-        {
-         //   MaxSdk.LoadInterstitial(interstitialAdUnitId);
-        }
-
-        //private void OnRewardedAdLoadedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
-        //{
-        //    Debug.Log(" Rewarded ad is ready for you to show. MaxSdk.IsRewardedAdReady(adUnitId) now returns 'true'.");
-
-        //    // Reset retry attempt
-        //    retryAttempt = 0;
-        //}
-
-        //private void OnRewardedAdLoadFailedEvent(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
-        //{
-        //    Debug.Log("OnRewardedAdLoadFailedEvent retryAttempt: " + retryAttempt);
-
-        //    // Rewarded ad failed to load 
-        //    // AppLovin recommends that you retry with exponentially higher delays, up to a maximum delay (in this case 64 seconds).
-
-        //    retryAttempt++;
-
-        //    if (retryAttempt > 6) {
-        //        if (OnReady != null)
-        //            OnReady(false);
-        //    } else {
-        //        double retryDelay = Math.Pow(2, Math.Min(6, retryAttempt));
-        //        Invoke("LoadRewardedAd", (float)retryDelay);
-        //    }
-        //}
-
-        //private void OnRewardedAdDisplayedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo) {
-
-        //    Debug.Log("OnRewardedAdDisplayedEvent retryAttempt: " + adInfo);
-
-        //}
-
-        //private void OnRewardedAdFailedToDisplayEvent(string adUnitId, MaxSdkBase.ErrorInfo errorInfo, MaxSdkBase.AdInfo adInfo)
-        //{
-        //    Debug.Log("LoadRewardedAd adUnitId: " + adUnitId + " errorInfo: " + errorInfo.Message);
-        //    // Rewarded ad failed to display. AppLovin recommends that you load the next ad.
-        //    LoadRewardedAd();
-        //}
-
-        //private void OnRewardedAdClickedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo) {
-
-        //    Debug.Log("OnRewardedAdClickedEvent: " + adInfo);
-        //}
-
-        //private void OnRewardedAdHiddenEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
-        //{
-        //    // Rewarded ad is hidden. Pre-load the next ad
-        //    LoadRewardedAd();
-        //}
-        //private void OnRewardedAdReceivedRewardEvent(string adUnitId, MaxSdk.Reward reward, MaxSdkBase.AdInfo adInfo)
-        //{
-        //    Debug.Log("OnRewardedAd Received Reward Event adUnitId: " + adUnitId + " Label: " + reward.Label + " Amount:" + reward.Amount);
-        //    OnReady(true);
-
-        //    //Analytics
-        //    //Dictionary<string, object> param = new Dictionary<string, object>();
-        //    //param["adType"] = reward.Label;
-        //    //param["adID"] = adUnitId;
-
-        //    //Events.OnTrack("OnAdDone", param);
-
-        //    // The rewarded ad displayed and the user should receive the reward.
-        //}
-
-        //private void OnRewardedAdRevenuePaidEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
-        //{
-        //    Debug.Log("Load RewardedAd RevenuePaidEvent: " + adUnitId + " adInfo: " + adInfo);
-        //    //OnReady(true);
-        //    // Ad revenue paid. Use this callback to track user revenue.
-        //}
-
-
-
-
-
-
-
-
-
-
-        //private void OnInterstitialLoadedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
-        //{
-        //    // Interstitial ad is ready for you to show. MaxSdk.IsInterstitialReady(adUnitId) now returns 'true'
-
-        //    // Reset retry attempt
-        //    retryAttempt = 0;
-        //}
-
-        //private void OnInterstitialLoadFailedEvent(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
-        //{
-        //    // Interstitial ad failed to load 
-        //    // AppLovin recommends that you retry with exponentially higher delays, up to a maximum delay (in this case 64 seconds)
-
-        //    retryAttempt++;
-        //    double retryDelay = Math.Pow(2, Math.Min(6, retryAttempt));
-
-        //    Invoke("LoadInterstitial", (float)retryDelay);
-        //}
-
-        //private void OnInterstitialDisplayedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo) {
-        //    OnReady(true);
-        //}
-
-        //private void OnInterstitialAdFailedToDisplayEvent(string adUnitId, MaxSdkBase.ErrorInfo errorInfo, MaxSdkBase.AdInfo adInfo)
-        //{
-        //    // Interstitial ad failed to display. AppLovin recommends that you load the next ad.
-        //    LoadInterstitial();
-        //}
-
-        //private void OnInterstitialClickedEvent(string adUnitId, MaxSdkBase.AdInfo adInfo) { }
-
-        //private void OnInterstitialHiddenEvent(string adUnitId, MaxSdkBase.AdInfo adInfo)
-        //{
-        //    // Interstitial ad is hidden. Pre-load the next ad.
-        //    LoadInterstitial();
-        //}
-
     }
-
 }

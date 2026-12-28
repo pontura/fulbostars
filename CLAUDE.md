@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-FulboStars is a 3D football game built in **Unity 2022.3.20f1**, targeting **WebGL** as the primary platform (with Android support). The game features story mode progression through cups/levels, party mode (local/guest play), a player card collection system (Figus), and PvP rankings.
+FulboStars is a 3D football game built in **Unity 6.2 (6000.2.7f2)**, targeting **WebGL** as the primary platform (with Android support). The game features story mode progression through cups/levels, party mode (local/guest play), a player card collection system (Figus), and PvP rankings.
 
 ## Setup
 

@@ -4,6 +4,14 @@ const { getDatabase } = require("firebase-admin/database");
 
 initializeApp();
 
+/**
+ * API principal del juego (reemplaza a API Gateway + Lambdas de AWS).
+ * URL: https://us-central1-fulbo-stars.cloudfunctions.net/api/
+ */
+const { app } = require("./src/app");
+const { secrets } = require("./src/auth");
+exports.api = onRequest({ invoker: "public", secrets, memory: "512MiB", timeoutSeconds: 30 }, app);
+
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",

@@ -16,7 +16,7 @@ namespace Fulbo.Game.Xtras
         }
         void Loop()
         {
-            rb.velocity = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
             transform.position = originalPos;
             transform.localEulerAngles = new Vector3(Random.Range(-5, -12), Random.Range(-100, -80), 0);
             rb.AddForce(transform.forward * force);

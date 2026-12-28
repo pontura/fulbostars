@@ -91,7 +91,7 @@ namespace Fulbo.Game
                 SetPhysics(false);
                 return;
             }
-            rb.velocity = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
             transform.position = new Vector3(0, 3, 0);
             FreeBall();
         }
@@ -250,17 +250,17 @@ namespace Fulbo.Game
                 combaFX.Reset();
             if (collision.gameObject.tag == "Floor")
             {
-                float _y = rb.velocity.y;
+                float _y = rb.linearVelocity.y;
                 if (_y > 4.5f)
                 {
                     AudioManager.Instance.PlayBallSound( StadiumsData.Instance.active.pica,
-                        AudioManager.Instance.GetVolumeFor(4f, 7, rb.velocity.y));
+                        AudioManager.Instance.GetVolumeFor(4f, 7, rb.linearVelocity.y));
                 }
                 else
                 {
                     AudioManager.Instance.PlayBallSound(
                         StadiumsData.Instance.active.picaSoft,
-                        AudioManager.Instance.GetVolumeFor(1.7f, 3, rb.velocity.y)
+                        AudioManager.Instance.GetVolumeFor(1.7f, 3, rb.linearVelocity.y)
                         );
                 }                    
                 return;
@@ -272,7 +272,7 @@ namespace Fulbo.Game
             }
             if (collision.gameObject.tag == "GoalPalo")
             {
-                float force = Mathf.Abs(rb.velocity.x) + Mathf.Abs(rb.velocity.z);
+                float force = Mathf.Abs(rb.linearVelocity.x) + Mathf.Abs(rb.linearVelocity.z);
                 AudioManager.Instance.PlayBallSound(
                     StadiumsData.Instance.active.palo,
                     AudioManager.Instance.GetVolumeFor(0.25f, 5, force)
@@ -290,7 +290,7 @@ namespace Fulbo.Game
             
             else if (character == null && collision.gameObject.tag == "lateral" || collision.gameObject.tag == "Corner")
             {
-                float forceZ = Mathf.Abs( rb.velocity.z) + Mathf.Abs(rb.velocity.x);
+                float forceZ = Mathf.Abs( rb.linearVelocity.z) + Mathf.Abs(rb.linearVelocity.x);
                 //print("Force wall: " + forceZ);
                 if(forceZ<11)
                 {
@@ -356,7 +356,7 @@ namespace Fulbo.Game
                 else// if (transform.localPosition.y < characterThatCollide.stats.height_to_dominate_ball+1)
                 {
                     //media altura:
-                    float force = Mathf.Abs(rb.velocity.x) + Mathf.Abs(rb.velocity.z);
+                    float force = Mathf.Abs(rb.linearVelocity.x) + Mathf.Abs(rb.linearVelocity.z);
                     bool canControllBall = characterThatCollide.stats.CanControllTheBallOnAir(force);
                     
                     print("Ball Height: " + transform.localPosition.y + "  force: " + force + "  canControllBall: " + canControllBall);
@@ -511,7 +511,7 @@ namespace Fulbo.Game
         public void ForceLoseBall(Vector3 forceDirection)
         {
             FreeBall();
-            rb.velocity = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
             rb.AddForce(forceDirection);
             character = null;
         }
@@ -552,7 +552,7 @@ namespace Fulbo.Game
                 dir = character.stats.GetBallKickDirection(kickType, character, forceForce);
             }
 
-            rb.velocity = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
             rb.AddForce(dir);
 
             KickBallSound(kickType, dir);
@@ -681,7 +681,7 @@ namespace Fulbo.Game
         public void ForcePosition(Transform customContainer)
         {
             transform.localPosition = customContainer.transform.position + new Vector3(0, catchedOffsetY, 0);
-            rb.velocity = Vector3.zero;
+            rb.linearVelocity = Vector3.zero;
             transform.localEulerAngles = customContainer.transform.localEulerAngles;
         }
         public Vector3 GetForwardPosition(float value)
@@ -702,7 +702,7 @@ namespace Fulbo.Game
         {
             if (distanceToBall < distanceToActive)
             {
-                float ballSpeed_x = rb.velocity.x;
+                float ballSpeed_x = rb.linearVelocity.x;
                 if (ballSpeed_x > 0 && teamID == 1)
                     return true;
                 if (ballSpeed_x < 0 && teamID == 2)
@@ -721,7 +721,7 @@ namespace Fulbo.Game
             if (teamID == 1 && _x < 0) return false;
             if (Mathf.Abs(transform.position.x) < area_x) return false;
             if (Mathf.Abs(transform.position.z) > area_z) return false;
-            float vel = rb.velocity.x + rb.velocity.z;
+            float vel = rb.linearVelocity.x + rb.linearVelocity.z;
             if (Mathf.Abs(vel) > 6) return false;
             print(teamID + " + _______IsDeadAndInArea vel:" + vel);
 
@@ -749,7 +749,7 @@ namespace Fulbo.Game
 
             Vector3 dir;
             if (character == null)
-                dir = rb.velocity;
+                dir = rb.linearVelocity;
             else if (character.isBeingControlled)
                 dir = character.GetForward();
             else

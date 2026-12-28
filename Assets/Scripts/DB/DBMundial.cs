@@ -54,7 +54,11 @@ namespace Fulbo.DB
             if (countryName != "")
                 url += "/" + countryName;
 
+            yield return DBManager.Instance.EnsureToken();
+
             UnityWebRequest www = UnityWebRequest.Get(url);
+
+            DBManager.Instance.AddAuthHeader(www);
 
             print("[GET] " + url);
 
@@ -90,9 +94,13 @@ namespace Fulbo.DB
         IEnumerator LoadMyScoreC(System.Action<ResultsData> OnSuccess)
         {
             WWWForm form = new WWWForm();
-            string url = DBManager.Instance.URL + "users/" + DBManager.Instance.Email + "/country";
+            string url = DBManager.Instance.URL + "users/me/country";
+
+            yield return DBManager.Instance.EnsureToken();
 
             UnityWebRequest www = UnityWebRequest.Get(url);
+
+            DBManager.Instance.AddAuthHeader(www);
 
             print("[GET] " + url);
 

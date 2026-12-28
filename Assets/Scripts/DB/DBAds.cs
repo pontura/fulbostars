@@ -55,31 +55,39 @@ namespace Fulbo.DB
         IEnumerator LoadDataC(System.Action OnSuccess)
         {
             WWWForm form = new WWWForm();
-            string url = DBManager.Instance.URL + "users/" + DBManager.Instance.Email + "/dailyAds/displayed";
+            string url = DBManager.Instance.URL + "users/me/dailyAds/displayed";
+
+            // Shop lo pide al arrancar, antes del login: sin sesión no hay nada que pedir
+            // (Authentication lo vuelve a cargar al entrar).
+            if (!DBManager.Instance.Auth.HasSession) yield break;
+
+            yield return DBManager.Instance.EnsureToken();
 
             UnityWebRequest www = UnityWebRequest.Get(url);
 
+            DBManager.Instance.AddAuthHeader(www);
+
             print("[GET] " + url);
 
-            yield return www.SendWebRequest();
+             yield return www.SendWebRequest();
 
-            if (www.isNetworkError)
-                Debug.LogError(string.Format("{0}: {1}", www.url, www.error));
-            else
-            {
-                string s = www.downloadHandler.text;
-                Debug.Log(s);
-                data = JsonUtility.FromJson<DataFromServer>(s);
-                if (NoMoreAdsForToday()) {
-                    SetNoMoreAds();
-                }
-                if (OnSuccess != null)
-                {
-                    OnSuccess();
-                    OnSuccess = null;
-                }
-                Debug.Log(string.Format("Response: {0}", www.downloadHandler.text));
-            }
+             if (www.isNetworkError)
+                 Debug.LogError(string.Format("{0}: {1}", www.url, www.error));
+             else
+             {
+                 string s = www.downloadHandler.text;
+                 Debug.Log(s);
+                 data = JsonUtility.FromJson<DataFromServer>(s);
+                 if (NoMoreAdsForToday()) {
+                     SetNoMoreAds();
+                 }
+                 if (OnSuccess != null)
+                 {
+                     OnSuccess();
+                     OnSuccess = null;
+                 }
+                 Debug.Log(string.Format("Response: {0}", www.downloadHandler.text));
+             }
         }
 
 
@@ -107,7 +115,7 @@ namespace Fulbo.DB
         public void SetNewAdWatched(System.Action<PrizeData> OnSetNewAdWatchedDone)
         {
             this.OnSetNewAdWatchedDone = OnSetNewAdWatchedDone;
-            string url = DBManager.Instance.URL + "users/" + DBManager.Instance.Email + "/dailyAds/displayed";
+            string url = DBManager.Instance.URL + "users/me/dailyAds/displayed";
             print("Set New Ad Watched: " + url);
 
             DBUserData uData = DBManager.Instance.DbUserData;

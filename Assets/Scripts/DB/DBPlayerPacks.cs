@@ -25,7 +25,7 @@ namespace Fulbo.DB
         {
             string url;
             //POST /users/{email}/buyPack/{pack}/{quantity}/{currency}
-            url = DBManager.Instance.URL + "/users/" + DBManager.Instance.Email + "/buyPack/" + pack + "/" + quantity + "/" + currency;
+            url = DBManager.Instance.URL + "users/me/buyPack/" + pack + "/" + quantity + "/" + currency;
 
             DBUserData uData = DBManager.Instance.DbUserData;
             string hashString =

@@ -75,7 +75,7 @@ namespace Fulbo.Game
         void SetVelocity(Vector3 value)
         {
             if (rb == null) return;
-            rb.velocity = value;
+            rb.linearVelocity = value;
         }
         private void OnCollisionEnter(Collision collision)
         {

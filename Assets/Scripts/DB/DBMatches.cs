@@ -84,7 +84,9 @@ namespace Fulbo.DB
         }
         IEnumerator LoadMatchesC(System.Action OnSuccess)
         {
+            yield return DBManager.Instance.EnsureToken();
             UnityWebRequest www = UnityWebRequest.Get(DBManager.Instance.UrlLoadMatches);
+            DBManager.Instance.AddAuthHeader(www);
 
             yield return www.SendWebRequest();
 

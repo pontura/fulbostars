@@ -16,7 +16,7 @@ namespace Fulbo.Game.Tutorial
         {
             timer = 0;
             this.manager = manager;
-            Fulbo.Game.GameManager.Instance.ball.rb.velocity = Vector3.zero;
+            Fulbo.Game.GameManager.Instance.ball.rb.linearVelocity = Vector3.zero;
             OnInit();
         }
         public virtual void Setup(CharactersManagerTutorial charactersManagerTutorial, GameObject asset)  { }

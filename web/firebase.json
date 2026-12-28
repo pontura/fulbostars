@@ -1,7 +1,6 @@
 {
   "hosting": {
     "public": "public",
-
     "headers": [
       {
         "source": "**/*.@(wasm|js|data|bundle)",
@@ -12,7 +11,6 @@
           }
         ]
       },
-
       {
         "source": "**/*.@(html)",
         "headers": [
@@ -21,7 +19,23 @@
             "value": "no-cache"
           }
         ]
+      },
+      {
+        "source": "/AssetBundles/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          }
+        ]
       }
+    ],
+    "predeploy": [
+      "node \"$PROJECT_DIR/copy-bundles.js\""
     ]
   }
 }

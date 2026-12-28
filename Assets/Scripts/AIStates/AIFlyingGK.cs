@@ -70,8 +70,8 @@ namespace Fulbo.Game.AIs
                 
                 if (Vector2.Distance(new Vector2(_transform.position.x, _transform.position.z), new Vector2(dest.x, dest.z)) > 0.7f)
                 {
-                    if (ai.character.teamID == 1 && ai.ball.rb.velocity.x < 0) cancelJumpDirection = true;
-                    else if (ai.character.teamID == 2 && ai.ball.rb.velocity.x > 0) cancelJumpDirection = true;
+                    if (ai.character.teamID == 1 && ai.ball.rb.linearVelocity.x < 0) cancelJumpDirection = true;
+                    else if (ai.character.teamID == 2 && ai.ball.rb.linearVelocity.x > 0) cancelJumpDirection = true;
 
                     if (Mathf.Abs(_transform.position.x - dest.x) < 0.3f) _x = 0;
                     else if (_transform.position.x > dest.x) _x = -1;

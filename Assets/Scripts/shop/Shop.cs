@@ -54,9 +54,13 @@ namespace Fulbo.UI.Shop
             Events.OpenShop += OpenShop;
             Events.BuyEnergyPopup += BuyEnergyPopup;
             Events.OnOpenInAppPurchases += OnOpenInAppPurchases;
-            DB.DBManager.Instance.DbAds.Load(null);
+            
             panel.SetActive(false);
 #endif
+        }
+        void Start()
+        {
+            DB.DBManager.Instance.DbAds.Load(null);
         }
         private void OnDestroy()
         {
@@ -89,6 +93,10 @@ namespace Fulbo.UI.Shop
 
             tabsManager.InitScroll(OnTabClicked);
 
+            // Por si algún panel quedó sin script en la escena.
+            panels = System.Array.FindAll(panels, p => p != null);
+            foreach (ShopPanel s in panels)
+                if (s is Purchasing.UI.InAppPurchasesUI iap) iap.Init();
             foreach (ShopPanel s in panels)
             {
                 tabsManager.AddScrollButton(s.gameObject, s.text_in_database);

@@ -28,12 +28,10 @@ namespace Fulbo.UI
             AudioManager.Instance.PlaySound("music", "", true);
             AudioManager.Instance.FadeVolume("ambience", 0, 0.5f);            
             SetReferis();   
-             if(Data.Instance.tournamentsData.IsTournament())
-                DBManager.Instance.tournamentsManager.OnSendResults(OnResultsSended); 
-            else 
-            {
-                 StartCoroutine( C() );
-            }        
+            if (Data.Instance.tournamentsData.IsTournament() && DBManager.Instance.tournamentsManager != null)
+                DBManager.Instance.tournamentsManager.OnSendResults(OnResultsSended);
+            else
+                OnResultsSended(true); // modo historia: aviso de fin de tutorial (si corresponde) y después C()
         }
         void OnResultsSended(bool ok)
         {
@@ -60,6 +58,7 @@ namespace Fulbo.UI
             else if (Data.Instance.matchData.levelData.referiID <= referies.Length)
                 referiID = Data.Instance.matchData.levelData.referiID;
 
+            referiID = Mathf.Clamp(referiID, 1, referies.Length); // niveles del modo historia sin referiID
             referies[referiID-1].SetActive(true);
 
             int winner = Data.Instance.matchData.GetWinner();

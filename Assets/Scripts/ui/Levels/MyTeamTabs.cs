@@ -8,7 +8,7 @@ namespace Fulbo.UI
 {
     public class MyTeamTabs : MonoBehaviour
     {
-        [SerializeField] MyTeamSelector myTeamSelector;
+        [SerializeField] StoryTeamSelector myTeamSelector;
         [SerializeField] Button opponents;
         [SerializeField] ReplaceSignal replaceSignal;
 
@@ -26,12 +26,12 @@ namespace Fulbo.UI
         }
         public void OnReplaceMoment(DBUserData.DBCharacterData dbUserData)
         {
-           // myTeamSelector.Filter(dbUserData.IsGoalkeeper());
+            myTeamSelector.Filter(dbUserData.IsGoalkeeper());
             replaceSignal.Init(dbUserData);
         }
         void CharacterUpdatedData(DB.DBUserData.DBCharacterData u)
         {
-           // myTeamSelector.ShowAll();
+            if (myTeamSelector != null) myTeamSelector.ShowAll();
         }
     }
 

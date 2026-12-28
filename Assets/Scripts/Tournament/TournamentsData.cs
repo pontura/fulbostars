@@ -27,7 +27,9 @@ namespace Fulbo.Tournamets
         void Start()
         {
             myTeamID = 0;
-            DBManager.Instance.tournamentsManager.GetResults("torneo1", OnLoadedResults);
+            // En el modo historia el DBManager (de 0_Register) no tiene TournamentsManager.
+            if (DBManager.Instance.tournamentsManager != null)
+                DBManager.Instance.tournamentsManager.GetResults("torneo1", OnLoadedResults);
         }
          [Serializable]
         public class TData
@@ -69,7 +71,10 @@ namespace Fulbo.Tournamets
         public void Refresh(System.Action OnRefreshed)
         {
             this.OnRefreshed = OnRefreshed;
-            DBManager.Instance.tournamentsManager.GetResults("torneo1", OnLoadedResults);
+            if (DBManager.Instance.tournamentsManager != null)
+                DBManager.Instance.tournamentsManager.GetResults("torneo1", OnLoadedResults);
+            else if (OnRefreshed != null)
+                OnRefreshed.Invoke();
         }
         private void OnLoadedResults(bool success, int goles1, int goles2, int gamesPlayed)
         {

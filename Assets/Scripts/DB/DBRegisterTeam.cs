@@ -26,7 +26,7 @@ namespace Fulbo.DB
        
         public void Register(DBRegisterTeam.RData data, string url, System.Action<bool, string> OnDone)
         {
-            url += data.email;
+            url += "me";
 
             if (data.twitter == null) data.twitter = "";
             if (data.discord == null) data.discord = "";

@@ -1,0 +1,147 @@
+{
+  "_comment": "Economía del juego. Valores reconstruidos (el backend de AWS se perdió): ajustarlos libremente. Se pueden pisar en caliente desde Firestore en el documento config/economy (mismo formato, merge profundo).",
+
+  "config": {
+    "_comment": "Reemplaza al viejo config.json de S3. 'num' debe coincidir con Application.version (Player Settings > Version).",
+    "versions": [
+      { "num": "1", "from": "PROD", "status": "online" }
+    ],
+    "versions_ios": [],
+    "loading": []
+  },
+
+  "starter": {
+    "_comment": "Lo que recibe un usuario nuevo al registrarse. players: cantidad por posición (0=DEF, 1=MID, 2=FOR).",
+    "soft": 1000,
+    "hard": 30,
+    "shards": 0,
+    "rarity": 1,
+    "players": { "0": 3, "1": 3, "2": 3 },
+    "goalkeepers": 1
+  },
+
+  "rewards": {
+    "_comment": "matches[cup][tier] = { win, bonus }. Si no está, se calcula con matchesFormula.",
+    "matches": {},
+    "matchesFormula": {
+      "cups": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+      "tiers": [1, 2, 3],
+      "winBase": 60,
+      "winPerCup": 12,
+      "tierMultiplier": [1, 1.6, 2.4],
+      "bonusRatio": 0.1
+    }
+  },
+
+  "match": {
+    "drawScore": 20,
+    "loseScore": 8,
+    "maxExtraScore": 400,
+    "xp": { "win": 40, "draw": 20, "lose": 10 },
+    "shards": { "winChance": 0.35, "min": 1, "max": 3 },
+    "chest": { "winChance": 0.15, "hard": [1, 5], "shard": [1, 3], "energy": [1, 2] },
+    "boostMultiplier": 2
+  },
+
+  "referral": { "referrerHard": 20, "newUserHard": 10 },
+
+  "prices": {
+    "_comment": "hardPacks: galaxium por cada pack de compra in-app (id del pack -> cantidad). softPacks: canje de hard por soft.",
+    "hardPacks": { "1": 80, "2": 200, "3": 450, "4": 1000, "5": 2200 },
+    "softPacks": {
+      "1": { "hard": 10, "soft": 1000 },
+      "2": { "hard": 45, "soft": 5000 },
+      "3": { "hard": 80, "soft": 10000 },
+      "4": { "hard": 180, "soft": 25000 }
+    },
+    "iapProducts": {
+      "_comment": "productId de Google Play -> id de hardPacks. Completar con los productos reales de la consola.",
+      "com.yaguar.fulbostars.fulbo1": "1",
+      "com.yaguar.fulbostars.fulbo2": "2",
+      "com.yaguar.fulbostars.fulbo3": "3",
+      "com.yaguar.fulbostars.fulbo4": "4",
+      "com.yaguar.fulbostars.fulbo5": "5"
+    }
+  },
+
+  "energy": {
+    "_comment": "Precio en hard de cada compra de energía del día (la n-ésima compra usa prices[n], la última se repite).",
+    "prices": [5, 10, 20, 40]
+  },
+
+  "dailyAds": {
+    "_comment": "10 anuncios por día en 2 rondas de 5. El 5º y el 10º dan el premio grande.",
+    "perDay": 10,
+    "_slots": "Índice 0-9. Los slots 4 y 9 son siempre el premio grande (bigPrizes).",
+    "coinsPrizes": [100, 150, 0, 250, 0, 200, 300, 0, 500, 0],
+    "hardPrizes": { "2": 3, "7": 6 },
+    "bigPrizes": ["CHEST", "PLAYER_NORMAL", "PLAYER_RARE", "HARD"],
+    "bigPrizeHard": 25
+  },
+
+  "players": {
+    "rarityNames": { "1": "normal", "2": "rare", "3": "epic", "4": "galaxy", "5": "MASTER" },
+    "levelsPerTier": 10,
+    "xpPerLevel": { "base": 40, "growth": 1.12 },
+    "baseStats": {
+      "_comment": "Puntos de stats iniciales totales según rareza (se reparten según la posición).",
+      "1": 100, "2": 130, "3": 165, "4": 205, "5": 250
+    },
+    "upgrade": {
+      "_comment": "statsPerLevel: puntos liberados por nivel (60 niveles = 6 tiers x 10). pricePerStat: costo en soft por tier. Lo lee también el cliente.",
+      "normal": { "statsPerLevelValue": 2, "pricePerStat": [20, 40, 70, 110, 160, 220] },
+      "rare":   { "statsPerLevelValue": 2, "pricePerStat": [30, 60, 100, 150, 210, 280] },
+      "epic":   { "statsPerLevelValue": 3, "pricePerStat": [45, 90, 140, 200, 270, 350] },
+      "galaxy": { "statsPerLevelValue": 3, "pricePerStat": [70, 130, 200, 280, 370, 470] },
+      "MASTER": { "statsPerLevelValue": 4, "pricePerStat": [100, 180, 270, 370, 480, 600] }
+    },
+    "tierUpgrade": {
+      "_comment": "Costo para pasar del tier N al N+1 (índice 0 = de tier 1 a 2).",
+      "normal": [ { "hard": 10, "shards": 5 }, { "hard": 20, "shards": 10 }, { "hard": 40, "shards": 20 }, { "hard": 80, "shards": 40 }, { "hard": 160, "shards": 80 } ],
+      "rare":   [ { "hard": 15, "shards": 8 }, { "hard": 30, "shards": 15 }, { "hard": 60, "shards": 30 }, { "hard": 120, "shards": 60 } ],
+      "epic":   [ { "hard": 25, "shards": 12 }, { "hard": 50, "shards": 25 }, { "hard": 100, "shards": 50 } ],
+      "galaxy": [ { "hard": 40, "shards": 20 }, { "hard": 80, "shards": 40 } ],
+      "MASTER": [ { "hard": 60, "shards": 30 } ]
+    },
+    "sell": { "normal": 150, "rare": 400, "epic": 1000, "galaxy": 2500, "MASTER": 6000 },
+    "sellUpgradedStatRatio": 0.5,
+    "marketplace": { "normal": 20, "rare": 50, "epic": 120, "galaxy": 300, "MASTER": 700 },
+    "changePositionPrice": 1000,
+    "minPlayers": 4,
+    "minGoalkeepers": 1,
+    "packs": {
+      "_comment": "pack1..pack4: precios por cantidad (qN) y probabilidades de rareza. En los packs de 11 se garantiza 1 jugador de la rareza del pack.",
+      "pack1": {
+        "rarity": 1,
+        "odds": { "1": 0.85, "2": 0.13, "3": 0.02 },
+        "q1": { "soft": 800, "hard": 8, "hardRegular": 8, "hardOnSalePercentage": 0 },
+        "q5": { "soft": 3600, "hard": 36, "hardRegular": 36, "hardOnSalePercentage": 0 },
+        "q8": { "soft": 5400, "hard": 54, "hardRegular": 54, "hardOnSalePercentage": 0 },
+        "q11": { "soft": 7000, "hard": 70, "hardRegular": 70, "hardOnSalePercentage": 0 }
+      },
+      "pack2": {
+        "rarity": 2,
+        "odds": { "1": 0.45, "2": 0.45, "3": 0.09, "4": 0.01 },
+        "q1": { "soft": 2000, "hard": 20, "hardRegular": 20, "hardOnSalePercentage": 0 },
+        "q5": { "soft": 9000, "hard": 90, "hardRegular": 90, "hardOnSalePercentage": 0 },
+        "q8": { "soft": 13500, "hard": 135, "hardRegular": 135, "hardOnSalePercentage": 0 },
+        "q11": { "soft": 17500, "hard": 175, "hardRegular": 175, "hardOnSalePercentage": 0 }
+      },
+      "pack3": {
+        "rarity": 3,
+        "odds": { "2": 0.5, "3": 0.45, "4": 0.05 },
+        "q1": { "soft": 5000, "hard": 50, "hardRegular": 50, "hardOnSalePercentage": 0 },
+        "q5": { "soft": 22500, "hard": 225, "hardRegular": 225, "hardOnSalePercentage": 0 },
+        "q8": { "soft": 34000, "hard": 340, "hardRegular": 340, "hardOnSalePercentage": 0 },
+        "q11": { "soft": 44000, "hard": 440, "hardRegular": 440, "hardOnSalePercentage": 0 }
+      },
+      "pack4": {
+        "rarity": 4,
+        "hardOnly": true,
+        "odds": { "3": 0.7, "4": 0.3 },
+        "q1": { "hard": 150, "hardRegular": 150, "hardOnSalePercentage": 0 },
+        "q11": { "hard": 1400, "hardRegular": 1400, "hardOnSalePercentage": 0 }
+      }
+    }
+  }
+}

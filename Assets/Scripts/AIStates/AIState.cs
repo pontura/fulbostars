@@ -138,7 +138,7 @@ namespace Fulbo.Game.AIs
         protected const float minBallSpeedToFly = 11;
         public bool BallIsFast()
         {
-            Vector3 vel = ai.ball.rb.velocity;
+            Vector3 vel = ai.ball.rb.linearVelocity;
             return Mathf.Abs(vel.x) + Mathf.Abs(vel.z) > minBallSpeedToFly;
         }
         // se tira cuando a la pelota le falta menos que esto para llegar (el vuelo dura ~0.5s):
@@ -147,7 +147,7 @@ namespace Fulbo.Game.AIs
         {
             if (ai.ball.character != null) return false;
             if (!BallIsFast()) return false;
-            float vel_x = ai.ball.rb.velocity.x;
+            float vel_x = ai.ball.rb.linearVelocity.x;
             float dist_x = _transform.position.x - _ballTransform.position.x;
             if (Mathf.Sign(vel_x) != Mathf.Sign(dist_x)) return false; // se aleja
             if (Mathf.Abs(dist_x) >= Mathf.Abs(vel_x) * timeToFly) return false;
@@ -161,7 +161,7 @@ namespace Fulbo.Game.AIs
             int teamID = ai.character.teamID;
             if (ai.ball.character != null) return false;
 
-            if ((teamID == 1 && rb.velocity.x <= 0) || (teamID == 2 && rb.velocity.x >= 0)) return false;
+            if ((teamID == 1 && rb.linearVelocity.x <= 0) || (teamID == 2 && rb.linearVelocity.x >= 0)) return false;
             if (Mathf.Abs(ballPos.x + 4f) >= Mathf.Abs(myPos.x) && Mathf.Abs(ballPos.z) < 4.5f) // si está cerca vuela pase lo que pase:
             {
                 return true;

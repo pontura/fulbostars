@@ -37,42 +37,30 @@ namespace Fulbo.DB
         public string ranking_url = "https://ranking.fulbogalaxy.com/rankingByStadium/";
         public string myStats_url = "https://ranking.fulbogalaxy.com/myStats/";
 
-        const string url_prod = "https://y0e8xxplkh.execute-api.us-east-1.amazonaws.com/";
-        const string url_dev = "https://o0fgc808k9.execute-api.us-east-1.amazonaws.com/";
-        const string url_auth_prod = "https://cognito-idp.us-east-1.amazonaws.com/";
-        const string url_auth_dev = "https://cognito-idp.us-east-1.amazonaws.com/";
+        // Firebase Cloud Functions (antes: AWS API Gateway + Lambda)
+        const string url_prod = "https://us-central1-fulbo-stars.cloudfunctions.net/api/";
+        // TODO: cuando exista un proyecto Firebase de desarrollo, apuntar acá (ej: fulbo-stars-dev)
+        const string url_dev = "https://us-central1-fulbo-stars.cloudfunctions.net/api/";
 
-        const string clientId_prod = "5t3avnbg4lf9bm765q7vg0j7t7";
-        const string clientId_dev = "4k4ape9ba9o45jhuoa0pnjh9sf";
+        [Header("Firebase Emulator (solo Editor)")]
+        public bool useEmulator = false;
+        public string emulatorURL = "http://127.0.0.1:5001/fulbo-stars/us-central1/api/";
 
-
+        // Ya no se validan en el servidor (ahora se usa el token de Firebase); se mantienen por compatibilidad.
         public static string HASH_SALT1 = "mVb64YjgfL8Gv7z";
         public static string HASH_SALT2  = "QzC39aC3GzkPL3W";
 
-        public DBTokens tokens; // amazon:
+        public DBTokens tokens; // Firebase Auth
 
         public string GetURL()
         {
+#if UNITY_EDITOR
+            if (useEmulator) return emulatorURL;
+#endif
             switch(versionMode)
             {
                 case versionModes.DEV: return url_dev;
                 default: return url_prod;
-            }
-        }
-        public string GetURLAuth()
-        {
-            switch (versionMode)
-            {
-                case versionModes.DEV: return url_auth_dev;
-                default: return url_auth_prod;
-            }
-        }
-        public string GetClientID()
-        {
-            switch (versionMode)
-            {
-                case versionModes.DEV: return clientId_dev;
-                default: return clientId_prod;
             }
         }
         [SerializeField] string email;
@@ -231,7 +219,7 @@ namespace Fulbo.DB
 
         public void Logout()
         {
-            tokens.DeleteAll();
+            Auth.SignOut();
         }
         public void SetTokens(DBTokens dbTokens)
         {
@@ -243,16 +231,16 @@ namespace Fulbo.DB
         }
         void UpgradeStat(int characterID, Settings.stat stat, System.Action<bool, string> OnSuccess)
         {
-            dBStats.Upload(characterID, stat, GetURL() + "users/" + email + "/characters/" + characterID + "/stats/" + stat.ToString(), OnSuccess);
+            dBStats.Upload(characterID, stat, GetURL() + "users/me/characters/" + characterID + "/stats/" + stat.ToString(), OnSuccess);
         }
         void Track(DBMatches.MatchData data, System.Action<bool, string> OnSuccess)
         {
             if(DBManager.Instance.DbUserData.type != DBUserData.types.GUEST)
-                dBTrack.Upload(data, GetURL() + "users/" + email + "/track" , OnSuccess);
+                dBTrack.Upload(data, GetURL() + "users/me/track" , OnSuccess);
         }
         void OnChangeCharacterPosition(int characterID, int position, System.Action<bool, string> OnDone)
         {
-            dBChangeCharacterPosition.Request(characterID, position, GetURL() + "users/" + email + "/characters/" + characterID + "/position", OnDone);
+            dBChangeCharacterPosition.Request(characterID, position, GetURL() + "users/me/characters/" + characterID + "/position", OnDone);
         }
         public void UpdateTwitter(string value)
         {
@@ -278,18 +266,18 @@ namespace Fulbo.DB
             PlayerPrefs.SetString("email", email);
         }
         public string UrlRegister { get { return GetURL() + "users/"; } }
-        public string UrlLoadMatches { get { return GetURL() + "users/" + DBManager.Instance.email + "/stats"; } }
+        public string UrlLoadMatches { get { return GetURL() + "users/me/stats"; } }
         public string UrlLoadMatchesPerLevel { get { return GetURL() + "ranking/max_score/DESC"; } }
-        public string UrlLoadUserData { get { return GetURL() + "users/" + DBManager.Instance.email; } }
-        public string UrlSaveUserData { get { return GetURL() + "users/" + DBManager.Instance.email; } }
-        public string UrlCoinsData { get { return GetURL() + "users/" + DBManager.Instance.email + "/coins/purchase/";  } }
-        public string UrlCoinsHardData { get { return GetURL() + "users/" + DBManager.Instance.email + "/coins/purchaseHard/";  } }
-        public string UrlEnergyData { get { return GetURL() + "users/" + DBManager.Instance.email + "/energy/purchase"; } }
-        public string UrlEnergyPriceData { get { return GetURL() + "users/" + DBManager.Instance.email + "/energy/price"; } }
-        public string UrlSellPlayerData(int characteriID) {  return GetURL() + "users/" + DBManager.Instance.email + "/characters/" + characteriID + "/sell";   }
-        public string UrlBuyPlayerData { get { return GetURL() + "players/buy/" + DBManager.Instance.email; } }
-        public string UrlUpdateCharacters { get { return GetURL() + "users/" + DBManager.Instance.email; } }
-        public string UrlGamesPlayed { get { return GetURL() + "users/" + DBManager.Instance.email; } }
+        public string UrlLoadUserData { get { return GetURL() + "users/me"; } }
+        public string UrlSaveUserData { get { return GetURL() + "users/me"; } }
+        public string UrlCoinsData { get { return GetURL() + "users/me/coins/purchase/";  } }
+        public string UrlCoinsHardData { get { return GetURL() + "users/me/coins/purchaseHard/";  } }
+        public string UrlEnergyData { get { return GetURL() + "users/me/energy/purchase"; } }
+        public string UrlEnergyPriceData { get { return GetURL() + "users/me/energy/price"; } }
+        public string UrlSellPlayerData(int characteriID) {  return GetURL() + "users/me/characters/" + characteriID + "/sell";   }
+        public string UrlBuyPlayerData { get { return GetURL() + "players/buy/me"; } }
+        public string UrlUpdateCharacters { get { return GetURL() + "users/me"; } }
+        public string UrlGamesPlayed { get { return GetURL() + "users/me"; } }
         public string URL { get { return GetURL(); } }
 
         public DBMatches DbMatches { get { return dbMatches; } }
@@ -311,6 +299,8 @@ namespace Fulbo.DB
         }
         IEnumerator RequestC(string url, string bodyJsonString, System.Action<bool, string> OnSuccess, string method, string readableUserFeedback = "Saving Data", Dictionary<string, string> headers = null)
         {
+            yield return EnsureToken();
+
             var request = new UnityWebRequest(url, method);
             byte[] bodyRaw = Encoding.UTF8.GetBytes(bodyJsonString);
             request.uploadHandler = new UploadHandlerRaw(bodyRaw);
@@ -323,17 +313,18 @@ namespace Fulbo.DB
                 foreach (KeyValuePair<string, string> attachStat in headers)
                     request.SetRequestHeader(attachStat.Key, attachStat.Value);
             }
+            AddAuthHeader(request);
 
             yield return request.SendWebRequest();
 
-            ResponseData responseData = JsonUtility.FromJson<ResponseData>(request.downloadHandler.text);
+            ResponseData responseData = ParseResponse(request.downloadHandler.text);
             if(responseData != null)
                 Debug.Log(request.downloadHandler.text);
             Debug.Log("[SendWebRequest method:" + method + "] url: " + url + " readableUserFeedback: " + readableUserFeedback + " result: " +  request.result);
 
             if (request.result == UnityWebRequest.Result.ConnectionError)
             {
-                if (responseData != null && responseData.message != "")
+                if (responseData != null && !string.IsNullOrEmpty(responseData.message))
                     Events.OnPopup("ERROR: " + responseData.message, null);
                 else
                     Events.OnPopup("ERROR: " + readableUserFeedback, null);
@@ -341,12 +332,10 @@ namespace Fulbo.DB
             } else
             if (request.error != null)
             {
+                string message = (responseData != null && !string.IsNullOrEmpty(responseData.message)) ? responseData.message : readableUserFeedback;
                 if (OnSuccess != null)
-                    OnSuccess(false, responseData.message);
-                if(responseData != null && responseData.message != "")
-                    Events.OnPopup("ERROR: " + responseData.message, null);
-                else
-                    Events.OnPopup("ERROR: " + readableUserFeedback, null);
+                    OnSuccess(false, message);
+                Events.OnPopup("ERROR: " + message, null);
             }
             else
             {
@@ -360,10 +349,16 @@ namespace Fulbo.DB
                 Debug.Log("Status Code: " + request.responseCode);
             }
         }
-        [SerializeField] class ResponseData
+        [Serializable] class ResponseData
         {
             public string message;
             public bool welcomeBonus;
+        }
+        ResponseData ParseResponse(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            try { return JsonUtility.FromJson<ResponseData>(text); }
+            catch { return null; }
         }
         public void LoadFromURL(string url, System.Action<string> OnSuccess)
         {
@@ -371,13 +366,53 @@ namespace Fulbo.DB
         }
         IEnumerator GetData(string url, System.Action<string> OnSuccess)
         {
-            using (WWW www = new WWW(url))
+            using (UnityWebRequest www = UnityWebRequest.Get(url))
             {
-                yield return www;
-                if (string.IsNullOrEmpty(www.error))
-                    OnSuccess(www.text);
+                yield return www.SendWebRequest();
+                if (www.result == UnityWebRequest.Result.Success)
+                    OnSuccess(www.downloadHandler.text);
                 else
+                {
+                    Debug.LogWarning("LoadFromURL error " + www.error + " url: " + url + " (reintentando)");
+                    yield return new WaitForSeconds(2);
                     LoadFromURL(url, OnSuccess);
+                }
+            }
+        }
+
+        // ---------------- Auth (ver Fulbo.Auth.AuthService) ----------------
+
+        Fulbo.Auth.AuthService auth;
+        public Fulbo.Auth.AuthService Auth
+        {
+            get
+            {
+                if (auth == null) auth = new Fulbo.Auth.AuthService(this, tokens);
+                return auth;
+            }
+        }
+        public string Uid { get { return Auth.Uid; } }
+
+        /// Renueva el ID token si está por vencer. Usar con "yield return" antes de cada request.
+        public IEnumerator EnsureToken() { return Auth.EnsureFresh(); }
+        public void AddAuthHeader(UnityWebRequest request) { Auth.AddAuthHeader(request); }
+
+        /// GET autenticado. OnDone(ok, body).
+        public void Get(string url, System.Action<bool, string> OnDone)
+        {
+            StartCoroutine(GetC(url, OnDone));
+        }
+        IEnumerator GetC(string url, System.Action<bool, string> OnDone)
+        {
+            yield return EnsureToken();
+            using (UnityWebRequest www = UnityWebRequest.Get(url))
+            {
+                AddAuthHeader(www);
+                Debug.Log("[GET] " + url);
+                yield return www.SendWebRequest();
+                bool ok = www.result == UnityWebRequest.Result.Success;
+                if (!ok) Debug.LogError(string.Format("[GET] {0}: {1} {2}", url, www.error, www.downloadHandler.text));
+                OnDone?.Invoke(ok, www.downloadHandler.text);
             }
         }
 

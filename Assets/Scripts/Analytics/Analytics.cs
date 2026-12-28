@@ -21,6 +21,8 @@ public class Analytics : MonoBehaviour
 
     private void OnTrack(string trackName, Dictionary<string, object> dictionary)
     {
+        // El código mobile llama OnTrack(nombre, null) cuando el evento no tiene parámetros.
+        dictionary = dictionary == null ? new Dictionary<string, object>() : new Dictionary<string, object>(dictionary);
         dictionary["platform"] = Application.platform.ToString();
         dictionary["session_id"] = clientId;
         trackName = trackName.ToLower();

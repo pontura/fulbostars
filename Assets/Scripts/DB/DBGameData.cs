@@ -66,6 +66,12 @@ namespace Fulbo.DB
                 {
                     energyData = new DBEnergyData();
                     energyData.ResetEnergyTo(energyInitial);
+                    energyData.SetAvailable(energyInitial); // cuenta nueva: arranca con la energía llena
+                }
+                else if (energyData.available < energyData.totalEnergy && energyData.nextHourRefill < 0)
+                {
+                    // energía incompleta sin recarga programada: se programa para la próxima hora
+                    energyData.nextHourRefill = (DB.DBManager.Instance.Now().Hour + 1) % 24;
                 } else if (energyData != null && (energyData.IsANewHour() || energyData.IsANewDay())) // one day has passed at least 
                 {
                     energyData.RefillEnergyByHour();
@@ -399,7 +405,7 @@ namespace Fulbo.DB
         }
         public void Put(System.Action<bool, string> OnSuccess)
         {
-            string url = DBManager.Instance.UrlRegister + DBManager.Instance.Email + "/gameData";
+            string url = DBManager.Instance.UrlRegister + "me/gameData";
             Debug.Log("[DBGameData] Put : " + url);
             WWWForm form = new WWWForm();
 

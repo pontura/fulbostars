@@ -110,7 +110,12 @@ namespace Fulbo.UI
                     string text =   Data.Instance.texts.Get("exit_game_title");
                     string text2 =  Data.Instance.texts.Get("exit_game_text");
                     Events.OnConfirmPanel(text, text2, ConfirmEndGame, "confirm", "cancel"); break;
-                case 3: Logout(); break;
+                case 3:
+                    if (CanLinkAccount())
+                        Fulbo.Auth.AccountLinkFlow.Start(SetRegisterLogoutField);
+                    else
+                        Logout();
+                    break;
                 case 4: OnAccountDeleteClicked(); break;
             }
         }
@@ -228,12 +233,21 @@ namespace Fulbo.UI
                 Data.Instance.matchData.SaveCupDataOnGameClosed(ForceCloseMatch);
             }
         }
+        /// Invitado del modo historia (cuenta en el servidor sin vincular): se le ofrece guardar el progreso.
+        bool CanLinkAccount()
+        {
+            return DB.DBManager.Instance.DbUserData.type != DB.DBUserData.types.GUEST // GUEST = party mode local
+                && !Fulbo.Auth.AccountLinkFlow.IsLinked;
+        }
         void Logout()
         {
             Time.timeScale = 1;
             Events.ResetApp();
             PlayerPrefs.DeleteAll();
             DB.DBManager.Instance.Logout();
+            // Sin esto, al abrir de nuevo Play Games volvería a entrar solo a la misma cuenta.
+            PlayerPrefs.SetInt(Fulbo.Auth.Authentication.SKIP_RESTORE_KEY, 1);
+            PlayerPrefs.Save();
             Invoke("DelayedLogout", 0.5f);
         }
         void DelayedLogout()
@@ -244,6 +258,8 @@ namespace Fulbo.UI
         {
             if(DB.DBManager.Instance.DbUserData.type == DB.DBUserData.types.GUEST)
                 registerLogoutButton.SetText(Data.Instance.texts.Get("register"));
+            else if (CanLinkAccount())
+                registerLogoutButton.SetText(Fulbo.Auth.AuthTexts.Get("link_button"));
             else
                 registerLogoutButton.SetText(Data.Instance.texts.Get("logout"));
         }

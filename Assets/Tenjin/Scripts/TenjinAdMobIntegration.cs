@@ -5,6 +5,10 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if tenjin_admob_enabled
+// Plugin Google Mobile Ads 9+: el evento OnPaidEvent pasó a OnAdPaid(AdValue).
+using GoogleMobileAds.Api;
+#endif
 
 public class TenjinAdMobIntegration
 {
@@ -21,7 +25,7 @@ public class TenjinAdMobIntegration
             return;
         }
         GoogleMobileAds.Api.BannerView newBannerView = (GoogleMobileAds.Api.BannerView) bannerView;        
-        newBannerView.OnPaidEvent += (sender, args) =>
+        newBannerView.OnAdPaid += (adValue) =>
         {
             ResponseInfo responseInfo = newBannerView.GetResponseInfo();
             if (responseInfo != null)
@@ -33,15 +37,15 @@ public class TenjinAdMobIntegration
                     {
                         ad_unit_id = adUnitId,
                         #if UNITY_ANDROID
-                            value_micros = args.AdValue.Value,
+                            value_micros = adValue.Value,
                         #elif UNITY_IPHONE
-                            value_micros = (args.AdValue.Value / 1000000.0),
+                            value_micros = (adValue.Value / 1000000.0),
                         #else
-                            value_micros = args.AdValue.Value,
+                            value_micros = adValue.Value,
                         #endif
-                        currency_code = args.AdValue.CurrencyCode,
+                        currency_code = adValue.CurrencyCode,
                         response_id = adResponseId,
-                        precision_type = args.AdValue.Precision.ToString(),
+                        precision_type = adValue.Precision.ToString(),
                         mediation_adapter_class_name = responseInfo.GetMediationAdapterClassName()
                     };
                     string json = JsonUtility.ToJson(adMobImpressionDataToJSON);
@@ -65,7 +69,7 @@ public class TenjinAdMobIntegration
             return;
         }
         GoogleMobileAds.Api.RewardedAd newRewardedAd = (GoogleMobileAds.Api.RewardedAd) rewardedAd;
-        newRewardedAd.OnPaidEvent += (sender, args) =>
+        newRewardedAd.OnAdPaid += (adValue) =>
         {
             ResponseInfo responseInfo = newRewardedAd.GetResponseInfo();
             if (responseInfo != null)
@@ -77,15 +81,15 @@ public class TenjinAdMobIntegration
                     {
                         ad_unit_id = adUnitId,
                         #if UNITY_ANDROID
-                            value_micros = args.AdValue.Value,
+                            value_micros = adValue.Value,
                         #elif UNITY_IPHONE
-                            value_micros = (args.AdValue.Value / 1000000.0),
+                            value_micros = (adValue.Value / 1000000.0),
                         #else
-                            value_micros = args.AdValue.Value,
+                            value_micros = adValue.Value,
                         #endif
-                        currency_code = args.AdValue.CurrencyCode,
+                        currency_code = adValue.CurrencyCode,
                         response_id = adResponseId,
-                        precision_type = args.AdValue.Precision.ToString(),
+                        precision_type = adValue.Precision.ToString(),
                         mediation_adapter_class_name = responseInfo.GetMediationAdapterClassName()
                     };
                     string json = JsonUtility.ToJson(adMobImpressionDataToJSON);
@@ -109,7 +113,7 @@ public class TenjinAdMobIntegration
             return;
         }
         GoogleMobileAds.Api.InterstitialAd newInterstitialAd = (GoogleMobileAds.Api.InterstitialAd) interstitialAd;
-        newInterstitialAd.OnPaidEvent += (sender, args) =>
+        newInterstitialAd.OnAdPaid += (adValue) =>
         {
             ResponseInfo responseInfo = newInterstitialAd.GetResponseInfo();
             if (responseInfo != null)
@@ -121,15 +125,15 @@ public class TenjinAdMobIntegration
                     {
                         ad_unit_id = adUnitId,
                         #if UNITY_ANDROID
-                            value_micros = args.AdValue.Value,
+                            value_micros = adValue.Value,
                         #elif UNITY_IPHONE
-                            value_micros = (args.AdValue.Value / 1000000.0),
+                            value_micros = (adValue.Value / 1000000.0),
                         #else
-                            value_micros = args.AdValue.Value,
+                            value_micros = adValue.Value,
                         #endif
-                        currency_code = args.AdValue.CurrencyCode,
+                        currency_code = adValue.CurrencyCode,
                         response_id = adResponseId,
-                        precision_type = args.AdValue.Precision.ToString(),
+                        precision_type = adValue.Precision.ToString(),
                         mediation_adapter_class_name = responseInfo.GetMediationAdapterClassName()
                     };
                     string json = JsonUtility.ToJson(adMobImpressionDataToJSON);
@@ -154,7 +158,7 @@ public class TenjinAdMobIntegration
             return;
         }
         GoogleMobileAds.Api.RewardedInterstitialAd newRewardedInterstitialAd = (GoogleMobileAds.Api.RewardedInterstitialAd) rewardedInterstitialAd;
-        newRewardedInterstitialAd.OnPaidEvent += (sender, args) =>
+        newRewardedInterstitialAd.OnAdPaid += (adValue) =>
         {
             ResponseInfo responseInfo = newRewardedInterstitialAd.GetResponseInfo();
             if (responseInfo != null)
@@ -166,15 +170,15 @@ public class TenjinAdMobIntegration
                     {
                         ad_unit_id = adUnitId,
                         #if UNITY_ANDROID
-                            value_micros = args.AdValue.Value,
+                            value_micros = adValue.Value,
                         #elif UNITY_IPHONE
-                            value_micros = (args.AdValue.Value / 1000000.0),
+                            value_micros = (adValue.Value / 1000000.0),
                         #else
-                            value_micros = args.AdValue.Value,
+                            value_micros = adValue.Value,
                         #endif
-                        currency_code = args.AdValue.CurrencyCode,
+                        currency_code = adValue.CurrencyCode,
                         response_id = adResponseId,
-                        precision_type = args.AdValue.Precision.ToString(),
+                        precision_type = adValue.Precision.ToString(),
                         mediation_adapter_class_name = responseInfo.GetMediationAdapterClassName()
                     };
                     string json = JsonUtility.ToJson(adMobImpressionDataToJSON);

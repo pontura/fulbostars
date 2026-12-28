@@ -32,7 +32,11 @@ namespace Fulbo.DB
             string url = DBManager.Instance.UrlLoadMatchesPerLevel + "?from=2022-01-01&stadium=" + stadium  + "&level=" + level + "&limit=5";
             Debug.Log("LoadMatchesPerLevel url: " + url);
 
+            yield return DBManager.Instance.EnsureToken();
+
             UnityWebRequest www = UnityWebRequest.Get(url);
+
+            DBManager.Instance.AddAuthHeader(www);
             yield return www.SendWebRequest();
 
             if (www.result != UnityWebRequest.Result.Success)

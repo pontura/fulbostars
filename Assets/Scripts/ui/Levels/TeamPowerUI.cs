@@ -8,6 +8,7 @@ namespace Fulbo.UI
     public class TeamPowerUI : MonoBehaviour
     {
         [SerializeField] Text field;
+        int totalStats;
         public enum types
         {
             WIN,
@@ -16,11 +17,12 @@ namespace Fulbo.UI
         }
         public void Init(int totalStats, types TYPE)
         {
+            this.totalStats = totalStats;
             field.text = Utils.FormatNumbers(totalStats, false);
         }
 
         public int GetTotalStats() {
-            return int.Parse(field.text);
+            return totalStats;
         }
     }
 }

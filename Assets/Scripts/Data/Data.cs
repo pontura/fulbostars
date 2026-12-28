@@ -27,14 +27,15 @@ namespace Fulbo
 
         public bool hasTorneo = true;
         static Data mInstance = null;
-        string storeURL = "https://play.google.com/store/apps/details?id=com.aconcaguagames.FulboGalaxy";
-        string purchaseHard = "com.aconcaguagames.fulbogalaxy.fulbo";
+        string storeURL = "https://play.google.com/store/apps/details?id=com.yaguar.fulbostars";
+        string purchaseHard = "com.yaguar.fulbostars.fulbo";
 
         string rankings_url = "https://ranking.fulbogalaxy.com/";
         string url_referrer = "https://fulbogalaxy.com/referrer.html";
 
-        string url_PROD = "https://play.fulbogalaxy.com/";
-        string url_DEV = "https://play-testing.fulbogalaxy.com/";
+        // Asset bundles en Firebase Hosting (db/../web/public/AssetBundles/<plataforma>/)
+        string url_PROD = "https://fulbo-stars.web.app/";
+        string url_DEV = "https://fulbo-stars.web.app/";
 
         string assetsBundlefolder = "AssetBundles";
 
@@ -61,9 +62,23 @@ namespace Fulbo
         
         bool _isMobile;
 
+        /// Lo setea 0_Register (login del modo historia) antes de cargar 0_Init.
+        public static modes? startMode;
+
+        /// Flujo "solo torneo" de WebGL en celular. No aplica al build nativo de Android/iOS (que usa el modo historia).
+        bool IsWebGLMobileFlow()
+        {
+#if UNITY_WEBGL
+            return isMobile;
+#else
+            return false;
+#endif
+        }
+
         public UICanvas ui;
 
         [HideInInspector] public TournamentsData tournamentsData;
+        [HideInInspector] public Purchasing.BuyingConsumables buyingConsumables;
         [HideInInspector] public MatchData matchData;
         [HideInInspector] public Settings settings;
         [HideInInspector] public CharactersPositions charactersPositions;
@@ -169,11 +184,19 @@ namespace Fulbo
        // Screen.fullScreen = true;
 #elif UNITY_ANDROID || UNITY_IOS
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
-        isMobile = true;
         loadType = loadTypes.SERVER;
 #endif
+#if UNITY_ANDROID || UNITY_IOS
+            // Build de celular (también en el Editor con target Android/iOS): controles táctiles y UI mobile.
+            _isMobile = true;
+#endif
+            // Modo historia: 0_Register lo pide antes de cargar 0_Init (la escena tiene PARTYMODE serializado).
+            if (startMode.HasValue)
+                mode = startMode.Value;
             webGLGamepadFix = GetComponent<WebGLGamepadFix>();
             tournamentsData = GetComponent<TournamentsData>();
+            buyingConsumables = GetComponent<Purchasing.BuyingConsumables>();
+            if (buyingConsumables == null) buyingConsumables = gameObject.AddComponent<Purchasing.BuyingConsumables>();
             dataLoaderManager = GetComponent<DataLoaderManager>();
             langsManager = GetComponent<LangsManager>();
             matchData = GetComponent<MatchData>();
@@ -202,12 +225,9 @@ namespace Fulbo
         }
         void Start()
         {
-            _isMobile = false;
 // #if UNITY_WEBGL && !UNITY_EDITOR
 //         _isMobile = IsMobileDevice() == 1;
-// #else
-        _isMobile = false;
-//#endif
+// #endif
            // Debug.Log(" SystemInfo.deviceType isMobile: " + isMobile);
            // isMobile = SystemInfo.deviceType == DeviceType.Handheld;
             //isMobile = true; //hardcoded
@@ -300,13 +320,15 @@ namespace Fulbo
                     break;
                 case modes.STORYMODE:
                     onBoardingManager.gameObject.SetActive(true);
+                    // En 0_Init isTournament viene en true (flujo de PC): el modo historia no usa torneos.
+                    if (tournamentsData != null) tournamentsData.SetTournament(false);
                     break;
             }
         }
         public void OnSummaryOver()
         {
             print("OnSummaryOver");
-            if(isMobile)
+            if(IsWebGLMobileFlow())
             {
                 InitTournament();
             }
@@ -335,7 +357,7 @@ namespace Fulbo
         {   
             Reset();
     
-            if(isMobile)
+            if(IsWebGLMobileFlow())
                 InitTournament();
             else if(Data.Instance.settings.mainSettings.isArcade)
                 Data.Instance.LoadLevel("Splash");

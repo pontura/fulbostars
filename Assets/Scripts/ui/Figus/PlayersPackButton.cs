@@ -60,6 +60,7 @@ namespace Fulbo.UI.Shop
         QtySoftHard data;
         void OnClicked(int buttonID)
         {
+            if (d == null || d.Count == 0) return; // precios todavía no cargados
             if (buttonID < 2)
             {
                 if (buttonID == 0) id++;
@@ -108,8 +109,9 @@ namespace Fulbo.UI.Shop
                     Events.PopupText(Data.Instance.texts.Get("not_enough_soft"), Data.Instance.texts.Get("not_enough_softText"), null);
                     return;
                 }
-                Events.OnLoadingPanel(true);
                 QtySoftHard d = GetData();
+                if (d == null) return;
+                Events.OnLoadingPanel(true);
                 //print("hard: " + d.hard + " soft: " + d.soft + " qty: " + d.qty);
                 param = new Dictionary<string, object>();
                 param["pack"] = packID;
@@ -164,6 +166,7 @@ namespace Fulbo.UI.Shop
         public void SetData()
         {
             QtySoftHard d = GetData();
+            if (d == null) return; // precios todavía no cargados
          //   print("______SetData PlayersPackButton  " + d.qty + " " + d.soft + " " + d.hard);
             string description = d.qty > 1 ? "Players" : "Player";
             charactersField.text = d.qty + " " + description;            
@@ -185,7 +188,7 @@ namespace Fulbo.UI.Shop
                     return s;
                 _id++;
             }
-            return d[0];
+            return d.Count > 0 ? d[0] : null;
         }
     }
 }

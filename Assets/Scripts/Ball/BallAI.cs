@@ -99,7 +99,7 @@ namespace Fulbo.Game
                         {
                             targetPos.y = target_y;
                             ball.transform.position = targetPos;
-                            ball.rb.velocity = Vector3.zero;
+                            ball.rb.linearVelocity = Vector3.zero;
                             return;
                         }
                         _y -= Time.deltaTime * speed_y;
@@ -112,7 +112,7 @@ namespace Fulbo.Game
                     targetPos.y = _y;
                 }
                 transform.LookAt(targetPos);
-                ball.rb.velocity = Vector3.zero;
+                ball.rb.linearVelocity = Vector3.zero;
                 ball.rb.AddForce(transform.forward * speed);
             }
             Invoke("Loop", 0.05f);

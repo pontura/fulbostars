@@ -56,7 +56,9 @@ namespace Fulbo.UI.Pvp
         IEnumerator LoadC(System.Action OnSuccess, string url)
         {
             WWWForm form = new WWWForm();
+            yield return DBManager.Instance.EnsureToken();
             UnityWebRequest www = UnityWebRequest.Get(url);
+            DBManager.Instance.AddAuthHeader(www);
 
             print("[GET] " + url);
 

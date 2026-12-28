@@ -46,6 +46,8 @@ namespace Fulbo.AssetsBundle
 #elif UNITY_WEBGL
             LoadFromServer("");//mismo path:
 #elif UNITY_ANDROID || UNITY_IOS
+            // Se bajan de Firebase Hosting (sitio fulbo-stars-bundles, ver db/bundles) y Unity los cachea por hash:
+            // solo se vuelven a descargar los que cambian.
             LoadFromServer(Data.Instance.GetURL());
 #endif
         }

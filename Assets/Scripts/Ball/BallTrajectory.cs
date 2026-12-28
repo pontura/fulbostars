@@ -31,8 +31,8 @@ namespace Fulbo.Game
             destination = ball.transform.position;
             int maxIterations = Mathf.RoundToInt(8f / Time.fixedDeltaTime);
             Vector3 pos = ball.transform.position;
-            Vector3 vel = ballRigidbody.velocity;
-            float drag = Mathf.Clamp01(1.0f - (ballRigidbody.drag * Time.fixedDeltaTime));
+            Vector3 vel = ballRigidbody.linearVelocity;
+            float drag = Mathf.Clamp01(1.0f - (ballRigidbody.linearDamping * Time.fixedDeltaTime));
             positionList.Add(pos);
             float elapsedTime = 0.0f;
             for (int i = 0; i < maxIterations; i++)
@@ -42,7 +42,7 @@ namespace Fulbo.Game
                 pos += vel * Time.fixedDeltaTime;
                 elapsedTime += Time.fixedDeltaTime;
                 positionList.Add(pos);
-                if (ballRigidbody.velocity.y < 0 && pos.y <= 2.5f)
+                if (ballRigidbody.linearVelocity.y < 0 && pos.y <= 2.5f)
                 {
                     destination = pos;
                     destination.y = 0;

@@ -11,7 +11,8 @@ namespace Fulbo.DB
 {
     public class DBServerConfig
     {
-        const string congig_url = "https://s3.amazonaws.com/play.fulbogalaxy.com/config.json";
+        // Antes en S3; ahora lo sirve la Cloud Function (GET /config), definido en db/functions/src/data/economy.json
+        string congig_url { get { return DBManager.Instance.URL + "config"; } }
         public DBServerConfigData configData;
 
         [Serializable]

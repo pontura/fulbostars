@@ -15,21 +15,21 @@ namespace Fulbo.UI
         StadiumsData stadiumsData;
         List<LevelsButton> buttons;
 
-        //private void Start()
-        //{
-        //    Events.OnBoardingPanelAction += OnBoardingPanelAction;
-        //}
-        //private void OnDestroy()
-        //{
-        //    Events.OnBoardingPanelAction -= OnBoardingPanelAction;
-        //}
-        //void OnBoardingPanelAction(string actionName, int id)
-        //{
-        //    if (actionName == "levels" && id == 1)// opens the level popup
-        //    {
-        //        GetComponent<MyTeamSelector>().Go();
-        //    }
-        //}
+        private void Start()
+        {
+            Events.OnBoardingPanelAction += OnBoardingPanelAction;
+        }
+        private void OnDestroy()
+        {
+            Events.OnBoardingPanelAction -= OnBoardingPanelAction;
+        }
+        void OnBoardingPanelAction(string actionName, int id)
+        {
+            if (actionName == "levels" && id == 1)// opens the level popup
+            {
+                GetComponent<StoryTeamSelector>().Go();
+            }
+        }
         public void Init()
         {
             buttons = new List<LevelsButton>();

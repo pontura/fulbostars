@@ -52,7 +52,7 @@ namespace Fulbo.Game.Xtras
         {
             if (other.tag == "Ball")
             {
-                other.gameObject.GetComponent<Rigidbody>().velocity /= 1.25f;
+                other.gameObject.GetComponent<Rigidbody>().linearVelocity /= 1.25f;
                 AudioManager.Instance.PlayBallSound(Stadiums.StadiumsData.Instance.active.net, 1);
             }
         }

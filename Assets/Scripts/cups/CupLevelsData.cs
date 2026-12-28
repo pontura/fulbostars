@@ -234,11 +234,23 @@ namespace Fulbo
         /// </Mulitplayer
 
 
+        /// Modo historia: lo llama DataLoaderManager cuando ya están los bundles (ver LoadCupsLevels).
+        public void OnLoad(Action OnDone)
+        {
+            this.OnDone = OnDone;
+            LoadData(null);
+        }
         void Start()
         {
+            // En 0_Register todavía no hay Data: el modo historia carga los niveles desde DataLoaderManager.
+            if (Data.Instance == null) return;
+            // Copia de 0_Init que se destruye porque ya existe la de 0_Register (CupsData es singleton).
+            if (CupsData.Instance != null && CupsData.Instance.levels != null && CupsData.Instance.levels != this) return;
+            if (Data.Instance.mode != Data.modes.PARTYMODE) return; // se carga en DataLoaderManager.LoadCupsLevels
+
             if (Data.Instance.mode == Data.modes.PARTYMODE)
             { 
-                OnLoaded(yutokun.CSVParser.LoadFromString(file_in_server.text));
+                OnLoaded(yutokun.CSVParser.LoadFromString(file_for_multiplayer.text));
                 OnLoadedCharacters(yutokun.CSVParser.LoadFromString(file_for_multi_characters.text));
             }
             else

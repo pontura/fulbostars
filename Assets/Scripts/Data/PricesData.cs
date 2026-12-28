@@ -8,10 +8,10 @@ namespace Fulbo
 {
     public class PricesData : MonoBehaviour
     {
-        string url_dev = "https://s3.amazonaws.com/play-testing.fulbogalaxy.com/rewards_and_prices.json";
-        string url_prod = "https://s3.amazonaws.com/play.fulbogalaxy.com/rewards_and_prices.json";
-
-        string playerPacks_url = "https://o0fgc808k9.execute-api.us-east-1.amazonaws.com/playersPacks";
+        // Antes en S3 / API Gateway; ahora los sirve la Cloud Function (ver db/functions/src/data/economy.json)
+        string url_dev { get { return DB.DBManager.Instance.URL + "rewards_and_prices"; } }
+        string url_prod { get { return DB.DBManager.Instance.URL + "rewards_and_prices"; } }
+        string playerPacks_url { get { return DB.DBManager.Instance.URL + "playersPacks"; } }
 
         public SimpleJSON.JSONNode jsonNode;
 
@@ -65,8 +65,9 @@ namespace Fulbo
                 yield return www;
                 if (www.error != null)
                 {
-                    LoadData(OnReady);
                     Events.OnPopup("Connection error. Lets try again...", null);
+                    yield return new WaitForSeconds(3);
+                    LoadData(OnReady);
                 }
                 else
                 {
@@ -80,15 +81,20 @@ namespace Fulbo
             jsonNode = SimpleJSON.JSON.Parse(jsonString);
         }
 
+        bool loadingPlayerPacks;
         IEnumerator GetPlayerPacksPrices() {
-
+            if (loadingPlayerPacks) yield break; // ya hay un pedido en curso
+            loadingPlayerPacks = true;
             using (WWW www = new WWW(playerPacks_url)) {
                 yield return www;
                 if (www.error != null) {
-                    GetPlayerPacksPrices();
                     Events.OnPopup("Connection error. Lets try again...", null);
+                    yield return new WaitForSeconds(3);
+                    loadingPlayerPacks = false;
+                    StartCoroutine(GetPlayerPacksPrices());
                 } else {
-                 //   playerPacksJson = SimpleJSON.JSON.Parse(www.text);
+                    loadingPlayerPacks = false;
+                    playerPacksJson = SimpleJSON.JSON.Parse(www.text);
                     today = Utils.Today(DB.DBManager.Instance.versionMode == DB.DBManager.versionModes.PROD);
                 }
             }
@@ -96,7 +102,8 @@ namespace Fulbo
 
         public SimpleJSON.JSONNode GetPlayerPacks(string packKey, string qKey) {
             if (Utils.Today(DB.DBManager.Instance.versionMode == DB.DBManager.versionModes.PROD) != today)
-                GetPlayerPacksPrices();
+                StartCoroutine(GetPlayerPacksPrices()); // refresca precios (ofertas del día)
+            if (playerPacksJson == null) return null;
             return playerPacksJson[packKey][qKey];
         }
 

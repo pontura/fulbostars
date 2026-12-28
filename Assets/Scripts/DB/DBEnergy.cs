@@ -52,7 +52,9 @@ namespace Fulbo.DB
         }
         public IEnumerator GetPriceFromServerCoroutine(System.Action<EnergyPriceDB> OnSuccess)
         {
+            yield return DBManager.Instance.EnsureToken();
             UnityWebRequest www = UnityWebRequest.Get(DBManager.Instance.UrlEnergyPriceData);
+            DBManager.Instance.AddAuthHeader(www);
 
             yield return www.SendWebRequest();
 

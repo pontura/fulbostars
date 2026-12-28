@@ -157,7 +157,17 @@ namespace Fulbo.Game
         {
             Events.OnSkipOff();
             AudioManager.Instance.FadeVolume("music", 0.5f);
-            Data.Instance.OnSummaryOver();
+            if (Data.Instance.mode == Data.modes.PARTYMODE)
+            {
+                Data.Instance.OnSummaryOver(); // flujo de PC: fixture, torneo, SplashOptions...
+                return;
+            }
+            // Modo historia: el resumen (UIGameOverMenu) decide a dónde seguir (MainMenu / Levels).
+            Fulbo.UI.UIGameOverMenu menu = FindAnyObjectByType<Fulbo.UI.UIGameOverMenu>();
+            if (menu != null)
+                menu.GoOn();
+            else
+                Data.Instance.LoadLevel("MainMenu");
         }
     }
 

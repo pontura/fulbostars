@@ -2,14 +2,14 @@
 using System.Collections;
 using System.Collections.Generic;
 #if UNITY_ANDROID
-using Google.Play.Review;
+//using Google.Play.Review;
 
 namespace Fulbo
 {
     public class ReviewRequest : MonoBehaviour
     {
-        ReviewManager _reviewManager;
-        PlayReviewInfo _playReviewInfo;
+       // ReviewManager _reviewManager;
+        //PlayReviewInfo _playReviewInfo;
 
         int reviewRequestState;
         public void Check()
@@ -66,7 +66,7 @@ namespace Fulbo
 
         public void OpenPopupReview()
         {
-            _reviewManager = new ReviewManager();
+           // _reviewManager = new ReviewManager();
             StartCoroutine(review());
         }
 
@@ -74,23 +74,23 @@ namespace Fulbo
         {
             yield return new WaitForSeconds(1f);
 
-            var requestFlowOperation = _reviewManager.RequestReviewFlow();
-            yield return requestFlowOperation;
-            if (requestFlowOperation.Error != ReviewErrorCode.NoError)
-            {
-                Events.OnPopup(requestFlowOperation.Error.ToString(), null);
-                yield break;
-            }
-            _playReviewInfo = requestFlowOperation.GetResult();
-            var launchFlowOperation = _reviewManager.LaunchReviewFlow(_playReviewInfo);
-            yield return launchFlowOperation;
-            _playReviewInfo = null; // Reset the object
-            if (launchFlowOperation.Error != ReviewErrorCode.NoError)
-            {
-                Events.OnPopup(requestFlowOperation.Error.ToString(), null);
-                // Log error. For example, using requestFlowOperation.Error.ToString().
-                yield break;
-            }
+            // var requestFlowOperation = _reviewManager.RequestReviewFlow();
+            // yield return requestFlowOperation;
+            // if (requestFlowOperation.Error != ReviewErrorCode.NoError)
+            // {
+            //     Events.OnPopup(requestFlowOperation.Error.ToString(), null);
+            //     yield break;
+            // }
+            // _playReviewInfo = requestFlowOperation.GetResult();
+            // var launchFlowOperation = _reviewManager.LaunchReviewFlow(_playReviewInfo);
+            // yield return launchFlowOperation;
+            // _playReviewInfo = null; // Reset the object
+            // if (launchFlowOperation.Error != ReviewErrorCode.NoError)
+            // {
+            //     Events.OnPopup(requestFlowOperation.Error.ToString(), null);
+            //     // Log error. For example, using requestFlowOperation.Error.ToString().
+            //     yield break;
+            // }
             // The flow has finished. The API does not indicate whether the user
             // reviewed or not, or even whether the review dialog was shown. Thus, no
             // matter the result, we continue our app flow.

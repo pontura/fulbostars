@@ -1,252 +1,145 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
+using Fulbo.DB;
 using Fulbo.UI;
-#if UNITY_ANDROID
-using GooglePlayGames;
-using GooglePlayGames.BasicApi;
-#endif
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
-using UnityEngine.SocialPlatforms;
-using System.Threading.Tasks;
-#if UNITY_IOS
-using Apple.GameKit;
-#endif
 
 namespace Fulbo.Auth {
+    /// Arranque de sesión, como la mayoría de los juegos del store:
+    ///   1. Si hay una sesión guardada, se renueva y se entra.
+    ///   2. Si no, se intenta recuperar en silencio una cuenta ya vinculada (Play Games), por ejemplo tras reinstalar.
+    ///   3. Si no hay ninguna, se entra como invitado (cuenta real en el servidor, sin pedir nada).
+    /// El jugador puede vincular su cuenta después desde Settings (AccountLinkFlow).
     public class Authentication : MonoBehaviour {
         [SerializeField] GameObject panel;
         [SerializeField] Text resultField;
         [SerializeField] GameObject buttons;
-        [SerializeField] ButtonCustom button;
-        [SerializeField] ButtonCustom buttonEmails;
+        [SerializeField] ButtonCustom button;       // "Reintentar" si falla la conexión
+        [SerializeField] ButtonCustom buttonEmails; // sin uso (login por email discontinuado)
+
+        /// Al cerrar sesión no se restaura la cuenta vinculada en el próximo arranque (se entra como invitado nuevo).
+        public const string SKIP_RESTORE_KEY = "auth_skip_restore";
+        const string EDITOR_DEV_USER_KEY = "auth_editor_dev_user";
+
         RegisterScreen registerScreen;
-        bool initial_opening;
-        string socialString = "GooglePlayGames";
-        string oldEmail = "";
+        DBAuthentication dbRegister;
+        bool registerTried;
+        bool running;
+
+        AuthService Auth { get { return DBManager.Instance.Auth; } }
 
         private void Awake() {
             panel.SetActive(true);
             buttons.SetActive(false);
-#if UNITY_IOS && !UNITY_EDITOR
-            socialString = "AppleGameCenter";
-#endif
         }
-        async public void Init() {
-            initial_opening = true; // chequea al user al abrir la apps
-            registerScreen = GetComponent<RegisterScreen>();
-            dbAuth = new DB.DBAuthentication();
 
+        public void Init() {
+            registerScreen = GetComponent<RegisterScreen>();
+            dbRegister = new DBAuthentication();
             panel.SetActive(true);
-            button.Init(0, Clicked, "ENTER");
-            buttonEmails.Init(1, Clicked, "LOGIN WITH EMAIL");
+            if (buttonEmails != null) buttonEmails.gameObject.SetActive(false);
+            button.Init(0, OnRetryClicked, AuthTexts.Get("retry"));
+            StartSession();
+        }
+
+        void StartSession() {
+            if (running) return;
+            registerTried = false;
+            StartCoroutine(StartSessionC());
+        }
+
+        IEnumerator StartSessionC() {
+            running = true;
+            buttons.SetActive(false);
             resultField.text = "Loading...";
 
-#if UNITY_EDITOR || UNITY_STANDALONE
-            DB.DBManager.Instance.SetSocialUserName(DB.DBManager.Instance.user.ToString());
-            // PlayGamesPlatform.DebugLogEnabled = true;
-            // PlayGamesPlatform.Activate();
-            registered = true;
-
-            LoadUserData();
-            // ProcessAuthentication(SignInStatus.Success);
-#elif UNITY_ANDROID
-            PlayGamesPlatform.DebugLogEnabled = true;
-            PlayGamesPlatform.Activate().Authenticate(ProcessAuthentication);            
-#elif UNITY_IOS
-            Debug.Log("iOs");
-            await AppleGameCenterLogin();
-#endif
-        }
-
-#if UNITY_IOS
-        string Signature;
-        string TeamPlayerID;
-        string Salt;
-        string PublicKeyUrl;
-        string Timestamp;
-        public async Task AppleGameCenterLogin()
-        {
-            Debug.Log("AppleGameCenterLogin");
-            if (!GKLocalPlayer.Local.IsAuthenticated)
-            {
-                // Perform the authentication.
-                var player = await GKLocalPlayer.Authenticate();
-                Debug.Log($"GameKit Authentication: player {player}");
-
-                // Grab the display name.
-                var localPlayer = GKLocalPlayer.Local;
-                Debug.Log($"Local Player: {localPlayer.DisplayName}");
-
-                // Fetch the items.
-                var fetchItemsResponse = await GKLocalPlayer.Local.FetchItems();
-
-                Signature = Convert.ToBase64String(fetchItemsResponse.GetSignature());
-                TeamPlayerID = localPlayer.TeamPlayerId;
-                Debug.Log($"Team Player ID: {TeamPlayerID}");
-
-                Salt = Convert.ToBase64String(fetchItemsResponse.GetSalt());
-                PublicKeyUrl = fetchItemsResponse.PublicKeyUrl;
-                Timestamp = fetchItemsResponse.Timestamp.ToString();
-
-                Debug.Log($"GameKit Authentication: signature => {Signature}");
-                Debug.Log($"GameKit Authentication: publickeyurl => {PublicKeyUrl}");
-                Debug.Log($"GameKit Authentication: salt => {Salt}");
-                Debug.Log($"GameKit Authentication: Timestamp => {Timestamp}");
-            }
-            else
-            {
-                Debug.Log("AppleGameCenter player already logged in.");
-            }
-            LoadUserData();
-        }
-#endif
-        bool registered;
-        private void Update() {
-            if (!registered && Social.localUser.authenticated) {
-                LoadUserData();
-                registered = true;
-            }
-        }
-
-        private void OnApplicationFocus(bool focus) {
-            if (focus) {
-                if (authTriesCount > 0) {
-#if UNITY_ANDROID
-                    PlayGamesPlatform.Instance.ManuallyAuthenticate(ProcessAuthentication);
-#endif
-                }
-            }
-        }
-
-        DB.DBAuthentication dbAuth;
-        int authTriesCount;
-#if UNITY_ANDROID
-        void ProcessAuthentication(SignInStatus status) {
-            Debug.Log("ProcessAuthentication for userName:" + Social.localUser.userName + " (" + Social.localUser.id + ")");
-            if (status == SignInStatus.Success) {
-                if (!registered)
-                    LoadUserData(); // Load userData
-            } else {
-
-                if (authTriesCount == 0) {
-                    Dictionary<string, object> param = new Dictionary<string, object>();
-                    param["description"] = "Auto login to Google Play Games failed";
-                    param["tries_count"] = authTriesCount;
-                    Events.OnTrack("GooglePlayAuthFailure", param);
-                    System.Action callback = null;
-                    callback = () => PlayGamesPlatform.Instance.ManuallyAuthenticate(ProcessAuthentication);
-                    Events.OnPopup("Auto login to Google Play Games failed", callback);
-                }
-                if (authTriesCount == 1) {
-                    Dictionary<string, object> param = new Dictionary<string, object>();
-                    param["description"] = "Must have Google Play Games installed";
-                    param["tries_count"] = authTriesCount;
-                    Events.OnTrack("GooglePlayAuthFailure", param);
-                    System.Action callback = null;
-                    callback = () => { PlayGamesPlatform.Instance.ManuallyAuthenticate(ProcessAuthentication); Application.OpenURL("https://play.google.com/store/apps/details?id=com.google.android.play.games"); };
-                    Events.OnPopup("You must have Google Play Games installed.", callback);
-                }
-                if (authTriesCount > 1) {
-                    Dictionary<string, object> param = new Dictionary<string, object>();
-                    param["description"] = "Google Play Games couldn't be install";
-                    param["tries_count"] = authTriesCount;
-                    Events.OnTrack("GooglePlayAuthFailure", param);
-                    Events.OnPopup("Google Play Games Authenthication failed.", () => Application.Quit());
-                }
-                authTriesCount++;
-            }
-        }
-#endif
-        void LoadUserData() {
-#if UNITY_EDITOR || UNITY_STANDALONE
-            DB.DBManager.Instance.SetSocialUserName(DB.DBManager.Instance.user.ToString());
-
-            // DB.DBManager.Instance.SetEmail("a_7470323465463971749@GooglePlayGames");
-            // DB.DBManager.Instance.SetEmail("g08383162240248652473@GooglePlayGames");
-            // DB.DBManager.Instance.SetEmail(editorEmail);
-            DB.DBManager.Instance.DbUserData.LoadUserData(OnLoadedUserData);
-            //  print("LoadUserData " + editorEmail);
-
-#else
-            DB.DBManager.Instance.SetSocialUserName(Social.localUser.userName);
-            string email = PlayerPrefs.GetString("email", "");
-            if (!email.Contains("@" + socialString)) oldEmail = email;
-            else oldEmail = "";
-
-            DB.DBManager.Instance.SetEmail(Social.localUser.id + "@" + socialString);
-            DB.DBManager.Instance.DbUserData.LoadUserData(OnLoadedUserData);
-#endif
-        }
-        void ChangeStateToRegister() {
-            buttons.SetActive(true);
-            print("ChangeStateToRegister");
-            resultField.text = "Welcome to Fulbo Galaxy!";
-        }
-        void OnUserFromStoreRegister(bool isOk, string result) {
-            print("OnUserFromStoreRegister isok:  " + isOk);
-            if (isOk) {
-                initial_opening = false;
-                LoadUserData();
-            } else {
-                ChangeStateToRegister();
-            }
-        }
-        void OnLoadedUserData() // se llama al abrir la app:
-        {
-            print("initial_opening " + initial_opening);
-            if (DB.DBManager.Instance.DbUserData != null
-                && DB.DBManager.Instance.DbUserData.data != null
-                && DB.DBManager.Instance.DbUserData.data.players_characters != null
-                && DB.DBManager.Instance.DbUserData.data.players_characters.Count > 0) // user ok:
-            {
-                registerScreen.OnUserDataLoaded();
-            } else if (initial_opening) {
-
-#if UNITY_EDITOR || UNITY_STANDALONE
-                dbAuth.RegisterForStoreUsers(DB.DBManager.Instance.user.ToString(), socialString, "", OnUserFromStoreRegister);
-
-                // si estas en el editor entra al mail default:
-#else
-                string email = PlayerPrefs.GetString("email", "");
-                if (email.Contains("@" + socialString))
-                    email = ""; // empty email if is registered in social
-
-                // if not registered on init try to Register:
-                resultField.text = "Hello, " + Social.localUser.userName;
-                dbAuth.RegisterForStoreUsers(Social.localUser.id, socialString, oldEmail, OnUserFromStoreRegister);
-            
-#endif
-
-
-            } else {
-                ChangeStateToRegister();// user not registered:
-            }
-        }
-
-        void Clicked(int id) {
-            buttons.SetActive(false);
-            resultField.text = "Entering...";
-
-            //if (id == 0)
-            //{
 #if UNITY_EDITOR
-            registerScreen.ShowMainMenu(true);
-            panel.SetActive(false);
-#elif UNITY_ANDROID
-            PlayGamesPlatform.Instance.ManuallyAuthenticate(ProcessAuthentication);
+            // Si cambiaste DBManager.user en el inspector, se arranca de cero con ese usuario de prueba.
+            if (PlayerPrefs.GetString(EDITOR_DEV_USER_KEY, "") != DevLoginProvider.DevName) {
+                Auth.SignOut();
+                PlayerPrefs.SetString(EDITOR_DEV_USER_KEY, DevLoginProvider.DevName);
+            }
 #endif
-            //}
-            //if (id == 1)
-            //{
-            //    registerScreen.ShowMainMenu(true);
-            //    panel.SetActive(false);
-            //}
-            //registered = false;
-            //Debug.Log("Clicked");
 
+            // 1. Sesión guardada
+            if (Auth.HasSession) {
+                bool refreshed = false;
+                yield return Auth.Refresh(ok => refreshed = ok);
+                if (refreshed) { OnSignedIn(); yield break; }
+                Auth.SignOut(); // la cuenta ya no existe o el token fue revocado
+            }
+
+            // 2. Recuperar una cuenta vinculada, sin UI
+            if (PlayerPrefs.GetInt(SKIP_RESTORE_KEY, 0) == 0) {
+                foreach (ILoginProvider provider in LoginProviders.Available) {
+                    AuthResult restored = null;
+                    bool done = false;
+                    provider.GetCredential(true, (ok, credential) => {
+                        if (!ok) { done = true; return; }
+                        Auth.Login(provider.Id, credential, r => { restored = r; done = true; });
+                    });
+                    while (!done) yield return null;
+                    if (restored != null && restored.Status == AuthStatus.Ok) { OnSignedIn(); yield break; }
+                }
+            }
+
+            // 3. Invitado
+            AuthResult guest = null;
+            Auth.SignInAsGuest(r => guest = r);
+            while (guest == null) yield return null;
+            if (guest.Status == AuthStatus.Ok)
+                OnSignedIn();
+            else
+                Fail(guest.message);
+        }
+
+        void OnSignedIn() {
+            running = false;
+            PlayerPrefs.DeleteKey(SKIP_RESTORE_KEY);
+#if UNITY_EDITOR || UNITY_STANDALONE
+            DBManager.Instance.SetSocialUserName(DevLoginProvider.DevName);
+#endif
+            DBManager.Instance.DbAds.Load(null);
+            DBManager.Instance.DbUserData.LoadUserData(OnLoadedUserData);
+        }
+
+        void OnLoadedUserData() {
+            UserDataReady();
+        }
+
+        void UserDataReady() {
+            DBUserData.UserData data = DBManager.Instance.DbUserData.data;
+            bool hasTeam = data != null && data.players_characters != null && data.players_characters.Count > 0;
+            if (hasTeam) {
+                registerScreen.OnUserDataLoaded();
+            } else if (!registerTried) {
+                // Cuenta nueva: el servidor le crea el equipo inicial.
+                registerTried = true;
+                resultField.text = "Creating your team...";
+                dbRegister.RegisterForStoreUsers(Auth.Uid, "guest", "", OnRegistered);
+            } else {
+                Fail("Could not create your team");
+            }
+        }
+
+        void OnRegistered(bool isOk, string result) {
+            if (isOk)
+                DBManager.Instance.DbUserData.LoadUserData(OnLoadedUserData);
+            else
+                Fail(result);
+        }
+
+        void Fail(string message) {
+            running = false;
+            Debug.LogError("[Authentication] " + message);
+            resultField.text = AuthTexts.Get("login_error");
+            buttons.SetActive(true);
+            Events.OnTrack("AuthFailure", new System.Collections.Generic.Dictionary<string, object> { { "description", message } });
+        }
+
+        void OnRetryClicked(int id) {
+            StartSession();
         }
     }
 }

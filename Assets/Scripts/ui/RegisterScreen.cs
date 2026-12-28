@@ -15,8 +15,8 @@ public class RegisterScreen : MonoBehaviour {
 
     //upgrade_by_device
     const string upgrade_webgl = "https://play.fulbogalaxy.com";
-    const string upgrade_android = "https://y0e8xxplkh.execute-api.us-east-1.amazonaws.com/";
-    const string upgrade_ios = "https://y0e8xxplkh.execute-api.us-east-1.amazonaws.com/";
+    const string upgrade_android = "https://play.google.com/store/apps/details?id=com.yaguar.fulbostars";
+    const string upgrade_ios = "https://play.google.com/store/apps/details?id=com.yaguar.fulbostars";
 
     [SerializeField] Text versionField;
     public Text responseField;
@@ -137,15 +137,9 @@ public class RegisterScreen : MonoBehaviour {
         if (email != "")
             inputField.text = email;
 
-        if (email != null)
-            DBManager.Instance.DbAds.Load(null);
+        // DbAds.Load se hace después del login (Authentication.OnFirebaseSignIn): necesita token.
 
-#if UNITY_EDITOR
-        if (RefreshToken != "") {
-            dbAuth.RefreshToken(RefreshToken, OnTokenDone);
-            return;
-        }
-#endif
+        // El login (Play Games / dev en Editor) contra Firebase lo hace Authentication.
         //if (RefreshToken != "")
         //{
         //    dbAuth.RefreshToken(RefreshToken, OnTokenDone);
@@ -378,10 +372,14 @@ public class RegisterScreen : MonoBehaviour {
 
             if (DBManager.Instance.DbUserData.data.gameData.tutorialStep == 0) {
 #if UNITY_EDITOR
-                SaveUserName(DBManager.Instance.user.ToString(), OnUsernameSaved);
+                // Cada Play en el Editor puede crear un invitado nuevo: el id evita "Ese nombre ya está en uso".
+                SaveUserName(DBManager.Instance.user.ToString() + "_" + DBManager.Instance.DbUserData.data.id, OnUsernameSaved);
 #else
-            if (Social.localUser != null)
-                SaveUserName(Social.localUser.userName, null);
+            // Invitado: si Play Games ya tiene sesión usamos su nombre; si no, uno genérico (lo puede cambiar después).
+            string defaultName = (Social.localUser != null && Social.localUser.authenticated && !string.IsNullOrEmpty(Social.localUser.userName))
+                ? Social.localUser.userName
+                : "Player" + DBManager.Instance.DbUserData.data.id;
+            SaveUserName(defaultName, OnUsernameSaved);
 
 
             //Analytics
@@ -396,13 +394,19 @@ public class RegisterScreen : MonoBehaviour {
         else
             DBManager.Instance.DbUserData.state = DBUserData.userStates.LOGGED_IN;
 
-        //if (Data.Instance != null)
-        //    UnityEngine.SceneManagement.SceneManager.LoadScene("Splash");
-        //else
-        //{
-        //    UnityEngine.SceneManagement.SceneManager.LoadScene("Logos");
-        //    Debug.Log("_LOGOS");
-        //}
+        // Modo historia (el GUEST local del botón viejo Play_as_Guest sigue en modo fiesta).
+        // Antes iba a "Logos" (prefab DATA desactualizado); ahora 0_Init tiene el Data completo.
+        Data.modes mode = DBManager.Instance.DbUserData.type == DBUserData.types.GUEST ? Data.modes.PARTYMODE : Data.modes.STORYMODE;
+        if (Data.Instance != null)
+        {
+            Data.Instance.ForceMode(mode);
+            Data.Instance.LoadLevel(mode == Data.modes.STORYMODE ? "MainMenu" : "Splash");
+        }
+        else
+        {
+            Data.startMode = mode;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("0_Init");
+        }
     }
     void OldVersion(string text)
     {
@@ -417,9 +421,9 @@ public class RegisterScreen : MonoBehaviour {
 #if UNITY_WEBGL
         Application.OpenURL(upgrade_webgl);
 #elif UNITY_ANDROID
-        Application.OpenURL("https://play.google.com/store/apps/details?id=com.aconcaguagames.FulboGalaxy");
+        Application.OpenURL("https://play.google.com/store/apps/details?id=com.yaguar.fulbostars");
 #elif UNITY_IOS
-        Application.OpenURL("https://play.google.com/store/apps/details?id=com.aconcaguagames.FulboGalaxy");
+        Application.OpenURL("https://play.google.com/store/apps/details?id=com.yaguar.fulbostars");
 #endif
 
     }

@@ -27,8 +27,16 @@ namespace Fulbo.UI
             Events.EndGame -= EndGame;
         }
 
+        // OnBackActive / EndGame son del flujo de PC (fiesta, torneo, fixture).
+        // En el modo historia el botón lo maneja UICanvas.SetBackButton, y la tecla "atrás" de Android
+        // (que llega como Esc) no tiene que mandar al menú de PC.
+        bool IsPartyFlow()
+        {
+            return Data.Instance != null && Data.Instance.mode == Data.modes.PARTYMODE;
+        }
         private void EndGame()
         {
+            if (!IsPartyFlow()) return;
             if(!Data.Instance.settings.mainSettings.isArcade && !gameObject.activeSelf)
                 return;
             Clicked();  
@@ -36,6 +44,7 @@ namespace Fulbo.UI
 
         void OnBackActive(bool isOn)
         {
+            if (!IsPartyFlow()) return;
             SetActive(isOn);
         }
         public void Clicked()

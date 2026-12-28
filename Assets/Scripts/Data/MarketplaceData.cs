@@ -27,7 +27,10 @@ namespace Fulbo
             //    case FigusData.rarities.MASTER: return s[3]; 
             //    default: return s[3]; 
             //}
-            return 0;
+            // Mismo precio que cobra el servidor (economy.json > players.marketplace), en galaxium.
+            SimpleJSON.JSONNode prices = Data.Instance.pricesData.jsonNode;
+            if (prices == null) return 0;
+            return prices["players"]["marketplace"][rarity.ToString()].AsInt;
         }
     }
 }

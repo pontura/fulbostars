@@ -191,8 +191,10 @@ public static class Utils {
 
     public static string Today(bool serverTime = true) {
         DateTime now = DateTime.UtcNow;
+        // NetworkTime() es una consulta NTP sincrónica (bloquea el frame, hasta 3s por servidor) y esto se
+        // llama muchas veces (ej. 80 al armar el shop). DBManager ya sincroniza la hora de red una vez al arrancar.
         if (serverTime)
-            now = NetworkTime();
+            now = Fulbo.DB.DBManager.Instance != null ? Fulbo.DB.DBManager.Instance.Now() : NetworkTime();
         return now.Year + "" + now.Month + "" + now.Day;
         //return System.DateTime.UtcNow.Year + "" + System.DateTime.UtcNow.Month + "" + System.DateTime.UtcNow.Day;
     }

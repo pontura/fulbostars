@@ -61,6 +61,9 @@ namespace Fulbo.DB
         }
 
         public bool IsANewHour() {
+            // -1 = no hay recarga pendiente. Antes daba siempre true y, con energía incompleta,
+            // EnergySignalUI.SetClock <-> EnergyUpdated se llamaban sin fin (StackOverflow).
+            if (nextHourRefill < 0) return false;
             DateTime now = DB.DBManager.Instance.Now();
             return now.Hour>=nextHourRefill;
         }
