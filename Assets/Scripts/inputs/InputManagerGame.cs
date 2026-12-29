@@ -128,6 +128,16 @@ namespace Fulbo.Input
         {
             _x = variableJoystick.Direction.x * input_x_sensibilitty;
             _y = variableJoystick.Direction.y * input_y_sensibilitty;
+#if UNITY_EDITOR
+            // Solo en el Editor: si no se usa el joystick táctil, mover con flechas/teclas como en desktop.
+            if (Mathf.Abs(_x) < 0.1f && Mathf.Abs(_y) < 0.1f && InputManager.Instance != null)
+            {
+                Vector2 movement = InputManager.Instance.GetMovement(1);
+                float threshold = 0.6f;
+                _x = movement.x < -threshold ? -1 : movement.x > threshold ? 1 : 0;
+                _y = movement.y < -threshold ? -1 : movement.y > threshold ? 1 : 0;
+            }
+#endif
 
             float offset = 1;
             if (_x > offset) _x = 1; else if (_x < -offset) _x = -1;
