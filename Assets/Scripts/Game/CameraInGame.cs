@@ -15,6 +15,8 @@ namespace Fulbo.Game
         float speed = 2.5f;
         public bool filmingPlayer;
         public float originalSize = 5f; // se pisa por : stadiumAsset.cameraSettings.originalZoomSize
+        // < 1 acerca la cámara (personajes más grandes). 0.85 = se ven ~18% más grandes.
+        [SerializeField] float zoomFactor = 0.85f;
         float filming_y;
         float offsetZ = 9;// se pisa por : stadiumAsset.cameraSettings.offsetZ
         float offset_x = 8f;
@@ -49,9 +51,12 @@ namespace Fulbo.Game
         {
             initial_y_position = transform.position.y;
             StadiumsData.StadiumAsset stadiumAsset = Fulbo.Game.GameManager.Instance.stadiumData.active.GetAssetBySelectedSize();
-            originalSize = stadiumAsset.cameraSettings.originalZoomSize + 0.5f; // 5 era antes:
+            float baseSize = stadiumAsset.cameraSettings.originalZoomSize + 0.5f; // 5 era antes:
+            originalSize = baseSize * zoomFactor;
             offsetZ = stadiumAsset.cameraSettings.offsetZ; // 5 era antes:
-            max_pos_x = (stadiumAsset.size_x / 2) - offset_x;
+            // Con la vista más cerrada se ve menos ancho: dejar que la cámara se acerque más a las bandas.
+            float aspect = cam != null ? cam.aspect : 16f / 9f;
+            max_pos_x = (stadiumAsset.size_x / 2) - offset_x + (baseSize - originalSize) * aspect;
             pos_z = (int)(stadiumAsset.size_y / 2) + 1;
             pos_z_max = (int)(stadiumAsset.size_y / 5) - (((int)originalSize-5)*4);
 
