@@ -12,6 +12,7 @@ const { GoogleAuth } = require("google-auth-library");
 const { getEconomy, clientPrices, clientPlayerPacks } = require("./economy");
 const auth = require("./auth");
 const ch = require("./characters");
+const content = require("./content");
 
 const { HttpError } = auth;
 const { db } = require("./db");
@@ -20,7 +21,7 @@ const charsRef = (uid) => userRef(uid).collection("characters");
 const privateRef = (uid, name) => userRef(uid).collection("private").doc(name);
 
 const app = express();
-app.use(express.json({ limit: "512kb" }));
+app.use(express.json({ limit: "2mb" })); // 2mb: subida de contenido desde el panel admin
 
 // CORS (por si se usa desde WebGL)
 app.use((req, res, next) => {
@@ -187,9 +188,56 @@ app.get("/ranking/max_score/:order", wrap(async (req, res) => {
   res.json({ results: snap.docs.map((d) => d.data()) });
 }));
 
+// ---------- contenido del juego (público, ver content.js) ----------
+
+app.get("/content/manifest", wrap(async (req, res) => {
+  res.set("Cache-Control", "no-cache");
+  res.json(await content.publicManifest());
+}));
+
+app.get("/content/file/:version/:name", wrap(async (req, res) => {
+  const text = await content.publicFile(int(req.params.version), req.params.name);
+  if (text == null) throw new HttpError(404, "Archivo inexistente");
+  res.set("Cache-Control", "public, max-age=31536000, immutable"); // las versiones no cambian
+  res.type("text/plain; charset=utf-8").send(text);
+}));
+
 // ---------- autenticados ----------
 
 app.use(auth.requireAuth);
+
+// ---------- admin de contenido (solo uids en la colección "admins") ----------
+
+const requireAdmin = wrap(async (req, res, next) => {
+  if (!(await db().collection("admins").doc(req.uid).get()).exists) throw new HttpError(403, "Solo administradores");
+  next();
+});
+
+app.get("/admin/content/versions", requireAdmin, wrap(async (req, res) => {
+  res.json(await content.listVersions());
+}));
+
+// Baja todas las pestañas del Sheet publicado, valida y crea una versión nueva (sin activarla).
+app.post("/admin/content/import", requireAdmin, wrap(async (req, res) => {
+  res.json(await content.importFromSheets(req.uid, cleanText(req.body?.note, 200)));
+}));
+
+// Crea una versión con textos subidos a mano. Body: { files: { "FulboGalaxy - X.txt": "..." }, note }
+app.post("/admin/content/upload", requireAdmin, wrap(async (req, res) => {
+  const files = req.body?.files || {};
+  const texts = {};
+  for (const [name, text] of Object.entries(files)) {
+    if (!content.SOURCES[name]) throw new HttpError(400, `Archivo desconocido: ${name}`);
+    texts[name] = String(text);
+  }
+  if (!Object.keys(texts).length) throw new HttpError(400, "No hay archivos");
+  res.json(await content.createVersion(texts, { source: "upload", uid: req.uid, note: cleanText(req.body?.note, 200) }));
+}));
+
+// Activa una versión (también sirve para volver atrás). Body: { version, force }
+app.post("/admin/content/activate", requireAdmin, wrap(async (req, res) => {
+  res.json(await content.activate(int(req.body?.version), req.uid, req.body?.force === true));
+}));
 
 // Registro (idempotente). Body: { user_id, type, email, referrer_user_id }
 app.post("/users", wrap(async (req, res) => {

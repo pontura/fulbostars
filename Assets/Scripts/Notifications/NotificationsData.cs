@@ -50,8 +50,7 @@ namespace Fulbo
             else if (Data.Instance.loadType == Data.loadTypes.LOCAL)
                 OnLoaded(yutokun.CSVParser.LoadFromString(file_in_server.text, yutokun.Delimiter.Comma));
             else {
-                AssetsBundleLoader abl = AssetsBundleManager.Instance.assetsBundleLoader;
-                OnLoaded(yutokun.CSVParser.LoadFromString(abl.GetSheetText(file_in_server.name + ".txt"), yutokun.Delimiter.Comma));
+                OnLoaded(yutokun.CSVParser.LoadFromString(Data.Instance.GetSheetText(file_in_server), yutokun.Delimiter.Comma));
                 //Data.Instance.sheetLoader.LoadFromTo(Data.Instance.GetURL() + "AssetBundles/" + file_in_server.name + ".txt" + "?rand=" + UnityEngine.Random.Range(1000, 10000), OnLoaded);
             }
         }

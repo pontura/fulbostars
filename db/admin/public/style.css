@@ -82,3 +82,8 @@ details summary { cursor: pointer; color: var(--muted); }
 pre { white-space: pre-wrap; word-break: break-all; max-height: 420px; overflow: auto; background: var(--bg); padding: 12px; border-radius: var(--radius); }
 .back { display: inline-block; margin-bottom: 12px; }
 .error { color: #c0392b; }
+
+nav.tabs { display: flex; gap: 4px; margin-right: auto; margin-left: 24px; }
+nav.tabs a { padding: 6px 12px; border-radius: var(--radius); color: var(--muted); }
+nav.tabs a.on { background: var(--accent-soft); color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }

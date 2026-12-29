@@ -115,8 +115,115 @@ window.addEventListener("hashchange", () => { if (auth.currentUser) route(); });
 
 function route() {
   const m = location.hash.match(/^#u\/(.+)$/);
-  if (m) renderUser(decodeURIComponent(m[1]));
+  document.querySelectorAll("nav.tabs a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === (location.hash === "#content" ? "#content" : "#")));
+  if (location.hash === "#content") renderContent();
+  else if (m) renderUser(decodeURIComponent(m[1]));
   else renderUsers();
+}
+
+// ---------- contenido del juego (tablas del Sheet; ver db/functions/src/content.js) ----------
+
+const API = "https://us-central1-fulbo-stars.cloudfunctions.net/api";
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/1kZ_BCCAu0l1xWoS-gEnvJ5DmIaXtr_jV06RoMf_xLOQ/edit";
+
+async function api(path, body) {
+  const token = await auth.currentUser.getIdToken();
+  const r = await fetch(API + path, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || "HTTP " + r.status);
+  return j;
+}
+
+function reportTable(report) {
+  const rows = Object.entries(report || {}).sort(([a], [b]) => a.localeCompare(b)).map(([name, r]) => {
+    const errs = r.errors || [], warns = r.warnings || [];
+    const status = errs.length ? `<span class="chip warn">error</span>` : r.stats?.changedRows ? `<span class="chip">cambió</span>` : `<span class="chip ok">ok</span>`;
+    const notes = [...errs.map((e) => `<div class="error">${esc(e)}</div>`), ...warns.map((w) => `<div class="muted">${esc(w)}</div>`)].join("");
+    return `<tr><td>${esc(name.replace(/^FulboGalaxy - |\.txt$/g, ""))}</td><td>${status}</td>
+      <td class="num">${num(r.stats?.rows ?? 0)}</td><td class="num">${r.stats?.changedRows == null ? "—" : num(r.stats.changedRows)}</td>
+      <td style="white-space:normal">${notes}</td></tr>`;
+  }).join("");
+  return `<div class="table-wrap"><table><thead><tr><th>Tabla</th><th>Estado</th><th class="num">Filas</th><th class="num">Filas cambiadas</th><th>Notas</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+async function renderContent(message = "") {
+  $app.innerHTML = `<p class="muted center">Cargando contenido…</p>`;
+  let data;
+  try { data = await api("/admin/content/versions"); }
+  catch (e) { $app.innerHTML = `<p class="error center">No se pudo leer el contenido: ${esc(e.message)}</p>`; return; }
+
+  const versions = data.versions.map((v) => `
+    <tr>
+      <td class="num">${v.version}</td>
+      <td>${v.version === data.active ? `<span class="chip ok">activa</span>` : v.valid ? "" : `<span class="chip warn">con errores</span>`}</td>
+      <td>${esc(fmtDate(v.createdAt ? { toDate: () => new Date(v.createdAt) } : null))}</td>
+      <td>${esc(v.source)}</td>
+      <td style="white-space:normal">${esc(v.note)}</td>
+      <td>
+        <button data-report="${v.version}">Reporte</button>
+        ${v.version !== data.active ? `<button data-activate="${v.version}" data-valid="${v.valid}">Activar</button>` : ""}
+      </td>
+    </tr>`).join("");
+
+  $app.innerHTML = `
+    ${message}
+    <div class="card">
+      <h2>Contenido del juego</h2>
+      <p class="muted">Las tablas se editan en el <a href="${SHEET_URL}" target="_blank" rel="noopener">Google Sheet FulboGalaxy</a>.
+        <b>Importar</b> baja todas las pestañas publicadas, las valida contra la versión activa y crea una versión nueva <b>sin activarla</b>.
+        El juego toma la versión activa al arrancar y la guarda en el celular para jugar sin conexión.
+        Google tarda hasta 5 minutos en publicar los cambios del Sheet.</p>
+      <div class="toolbar">
+        <input type="search" id="note" placeholder="Nota de la versión (qué cambió)">
+        <button class="primary" id="import">Importar desde Sheets</button>
+        <label class="btn">Subir TXT…<input type="file" id="upload" accept=".txt,.tsv,.csv" multiple hidden></label>
+      </div>
+      <p class="muted">Versión activa: <b>${data.active ?? "ninguna"}</b></p>
+    </div>
+    <div class="card">
+      <h2>Versiones</h2>
+      <div class="table-wrap"><table><thead><tr><th class="num">#</th><th></th><th>Creada</th><th>Origen</th><th>Nota</th><th></th></tr></thead>
+      <tbody>${versions || `<tr><td colspan="6" class="muted">Sin versiones</td></tr>`}</tbody></table></div>
+    </div>
+    <div id="report"></div>`;
+
+  const note = () => document.getElementById("note").value;
+  const busy = (b) => document.querySelectorAll("#app button, #app input").forEach((x) => x.disabled = b);
+  const showResult = (r, title) => renderContent(`<div class="card"><h2>${esc(title)}: versión ${r.version} ${r.valid
+    ? `<span class="chip ok">válida</span>` : `<span class="chip warn">con errores — no se puede activar</span>`}</h2>
+    ${reportTable(r.report)}${r.valid ? `<p><button class="primary" data-activate-now="${r.version}">Activar versión ${r.version}</button></p>` : ""}</div>`);
+
+  document.getElementById("import").onclick = async () => {
+    busy(true);
+    try { showResult(await api("/admin/content/import", { note: note() }), "Importado"); }
+    catch (e) { busy(false); alert("No se pudo importar: " + e.message); }
+  };
+  document.getElementById("upload").onchange = async (ev) => {
+    const files = {};
+    for (const f of ev.target.files) files[f.name] = await f.text();
+    busy(true);
+    try { showResult(await api("/admin/content/upload", { files, note: note() }), "Subido"); }
+    catch (e) { busy(false); alert("No se pudo subir: " + e.message); }
+  };
+  const activate = async (version, valid) => {
+    const force = !valid;
+    if (!confirm(force ? `La versión ${version} tiene errores. ¿Activarla igual? Los jugadores la reciben al abrir el juego.`
+      : `¿Activar la versión ${version}? Los jugadores la reciben al abrir el juego.`)) return;
+    busy(true);
+    try { await api("/admin/content/activate", { version, force }); renderContent(`<div class="card"><span class="chip ok">Versión ${version} activa</span></div>`); }
+    catch (e) { busy(false); alert("No se pudo activar: " + e.message); }
+  };
+  document.querySelectorAll("[data-activate]").forEach((b) => b.onclick = () => activate(+b.dataset.activate, b.dataset.valid === "true"));
+  document.querySelectorAll("[data-activate-now]").forEach((b) => b.onclick = () => activate(+b.dataset.activateNow, true));
+  document.querySelectorAll("[data-report]").forEach((b) => b.onclick = () => {
+    const v = data.versions.find((x) => x.version === +b.dataset.report);
+    document.getElementById("report").innerHTML = `<div class="card"><h2>Reporte de la versión ${v.version}</h2>${reportTable(v.report)}</div>`;
+    document.getElementById("report").scrollIntoView({ behavior: "smooth" });
+  });
 }
 
 // ---------- lista de usuarios ----------

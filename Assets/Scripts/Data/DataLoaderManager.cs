@@ -21,7 +21,11 @@ namespace Fulbo
         }
 
         void AssetsBundleLoaded(string result) {
-            LoadSettings();
+            // Tablas del content manager (o las guardadas en el celular si no hay conexión).
+            if (Data.Instance.loadType == Data.loadTypes.SERVER)
+                Data.Instance.contentCache.Sync(LoadSettings);
+            else
+                LoadSettings();
         }
 
         void LoadSettings()

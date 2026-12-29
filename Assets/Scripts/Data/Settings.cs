@@ -115,8 +115,7 @@ namespace Fulbo
             else if (Data.Instance.loadType == Data.loadTypes.LOCAL)
                 OnLoaded(yutokun.CSVParser.LoadFromString(url_settings_file.text));
             else {
-                AssetsBundleLoader abl = AssetsBundleManager.Instance.assetsBundleLoader;
-                OnLoaded(yutokun.CSVParser.LoadFromString(abl.GetSheetText(file_in_server.name + ".txt")));
+                OnLoaded(yutokun.CSVParser.LoadFromString(Data.Instance.GetSheetText(file_in_server)));
                 //Data.Instance.sheetLoader.LoadFromTo(Data.Instance.GetURL() + "AssetBundles/" + file_in_server.name + ".txt" + "?rand=" + UnityEngine.Random.Range(1000, 10000), OnLoaded);
             }
 
@@ -174,8 +173,7 @@ namespace Fulbo
             else if (Data.Instance.loadType == Data.loadTypes.LOCAL)
                 OnDataLoaded(yutokun.CSVParser.LoadFromString(url_gameplay_file.text));
             else {
-                AssetsBundleLoader abl = AssetsBundleManager.Instance.assetsBundleLoader;
-                OnDataLoaded(yutokun.CSVParser.LoadFromString(abl.GetSheetText(url_gameplay_file.name + ".txt")));
+                OnDataLoaded(yutokun.CSVParser.LoadFromString(Data.Instance.GetSheetText(url_gameplay_file)));
                 //Data.Instance.sheetLoader.LoadFromTo(Data.Instance.GetURL() + "AssetBundles/" + url_gameplay_file.name + ".txt" + "?rand=" + UnityEngine.Random.Range(1000, 10000), OnDataLoaded);
             }
         }

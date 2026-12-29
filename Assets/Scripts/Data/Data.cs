@@ -7,6 +7,7 @@ using Fulbo.Energy;
 using Fulbo.UI.Pvp;
 using Fulbo.Tournamets;
 using Fulbo.Stadiums;
+using Fulbo.AssetsBundle;
 using Fulbo.Fixture;
 using System.Collections.Generic;
 
@@ -41,6 +42,19 @@ namespace Fulbo
 
         public string GetAssetsBundleFolder() {   return assetsBundlefolder;  }
         public string GetPurchaseURL() {   return purchaseHard;   }
+
+        /// Texto de una tabla: content manager (cacheado en el celular) → bundle "sheets" → copia del build.
+        public string GetSheetText(TextAsset file)
+        {
+            string name = file.name + ".txt";
+            string t = ContentCache.Get(name);
+            if (!string.IsNullOrEmpty(t)) return t;
+            AssetsBundleLoader abl = AssetsBundleManager.Instance != null ? AssetsBundleManager.Instance.assetsBundleLoader : null;
+            if (abl != null && abl.HasSheets()) t = abl.GetSheetText(name);
+            if (!string.IsNullOrEmpty(t)) return t;
+            Debug.LogWarning("[Content] " + name + ": uso la copia incluida en el build");
+            return file.text;
+        }
         public string GetStoreURL() {   return storeURL;   }
 
         public string GetURL()
@@ -79,6 +93,7 @@ namespace Fulbo
 
         [HideInInspector] public TournamentsData tournamentsData;
         [HideInInspector] public Purchasing.BuyingConsumables buyingConsumables;
+        [HideInInspector] public ContentCache contentCache;
         [HideInInspector] public MatchData matchData;
         [HideInInspector] public Settings settings;
         [HideInInspector] public CharactersPositions charactersPositions;
@@ -197,6 +212,8 @@ namespace Fulbo
             tournamentsData = GetComponent<TournamentsData>();
             buyingConsumables = GetComponent<Purchasing.BuyingConsumables>();
             if (buyingConsumables == null) buyingConsumables = gameObject.AddComponent<Purchasing.BuyingConsumables>();
+            contentCache = GetComponent<ContentCache>();
+            if (contentCache == null) contentCache = gameObject.AddComponent<ContentCache>();
             dataLoaderManager = GetComponent<DataLoaderManager>();
             langsManager = GetComponent<LangsManager>();
             matchData = GetComponent<MatchData>();

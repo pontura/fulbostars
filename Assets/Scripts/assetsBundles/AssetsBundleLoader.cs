@@ -299,6 +299,7 @@ namespace Fulbo.AssetsBundle
             return go;
         }
 
+        public bool HasSheets() { return bundles != null && bundles.ContainsKey("sheets"); }
         public string GetSheetText(string asset) {
             if (!bundles.ContainsKey("sheets")) { Debug.LogError("Bundle not contains 'sheets' key"); return ""; }
             AssetBundle assetBundle = bundles["sheets"];
