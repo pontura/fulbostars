@@ -23,6 +23,12 @@ namespace Fulbo.Tournamets
         void Start()
         {
             Events.OnBackActive(Data.Instance.tournamentsData.played);
+            // Modo historia: el back (de UICanvas) vuelve al MainMenu.
+            if (Data.Instance.storyTournament)
+            {
+                storyBackOn = true;
+                Data.Instance.ui.SetBackButton(true, OnStoryBack, "", BackButton.types.HOME);
+            }
             print("SPLASK");
             PlayMusicIntro();
             Data.Instance.tournamentsData.Refresh(OnDataRefreshed);
@@ -72,6 +78,18 @@ if(tournamentButtons.Length>0)
         void OnDestroy()
         {
             Events.OnRight -= OnRight;
+            Events.OnButtonClick -= OnButtonClick;
+            if (storyBackOn && Data.Instance != null && Data.Instance.ui != null)
+                Data.Instance.ui.SetBackButton(false);
+        }
+        bool storyBackOn;
+        bool leaving;
+        void OnStoryBack()
+        {
+            if (leaving) return;
+            leaving = true;
+            Events.OnSkipOff();
+            Data.Instance.EndStoryTournament();
         }
         bool canSelect = false;
         void OnRight(int playerID, bool isRight)

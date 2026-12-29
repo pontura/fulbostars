@@ -133,9 +133,34 @@ namespace Fulbo
             SetClubData(1);
             SetClubData(2);
         }
+        // Torneo "La Grieta" desde el modo historia: los 2 equipos (state "torneo") están en la tabla de
+        // equipos multijugador, no en la de niveles. Se cargan aparte y se guardan los niveles para volver.
+        List<LevelData> storyContent;
+        public void EnterTournamentMode()
+        {
+            if (storyContent != null) return;
+            if (file_for_multiplayer == null || file_for_multi_characters == null)
+            {
+                Debug.LogError("[Torneo] CupLevelsData sin file_for_multiplayer / file_for_multi_characters");
+                return;
+            }
+            List<LevelData> mp = new List<LevelData>();
+            OnDataLoadedMultiplayer(mp, yutokun.CSVParser.LoadFromString(Data.Instance.GetSheetText(file_for_multiplayer)));
+            List<MultiCharactersData> mc = new List<MultiCharactersData>();
+            OnDataLoadedMultiCharacters(mc, yutokun.CSVParser.LoadFromString(Data.Instance.GetSheetText(file_for_multi_characters)));
+            storyContent = content;
+            content = mp;
+            multi_characters = mc;
+        }
+        public void ExitTournamentMode()
+        {
+            if (storyContent == null) return;
+            content = storyContent;
+            storyContent = null;
+        }
         public void InitTournament()
         {
-            
+
             team1 = 0;
             team2 = 0;
 

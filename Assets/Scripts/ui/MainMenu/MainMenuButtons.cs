@@ -226,6 +226,13 @@ namespace Fulbo.UI
         //    bgAnim.Play("up");
         //    GetComponent<MainMenu>().Reset();
         //}
+        public void GotoTorneo()
+        {
+            if (mainButtonPressed) return;
+            mainButtonPressed = true;
+            AudioManager.Instance.PlaySoundOneShot("ui", "ui/ui_storymode");
+            Data.Instance.InitStoryTournament(); // -> TournamentSelector -> GameIntro -> Game -> Prensa -> MainMenu
+        }
         public void GotoCups()
         {
             AudioManager.Instance.PlaySoundOneShot("ui", "ui/ui_storymode");

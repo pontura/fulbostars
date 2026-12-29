@@ -64,7 +64,10 @@ namespace Fulbo.UI
         {
             CancelInvoke();
             Events.OnSkipOff();
-            Data.Instance.LoadLevel("SplashOptions");
+            if (Data.Instance.storyTournament)
+                Data.Instance.EndStoryTournament(); // modo historia: vuelve al MainMenu
+            else
+                Data.Instance.LoadLevel("SplashOptions");
         }
         string anim = "idle";
         void Loop()

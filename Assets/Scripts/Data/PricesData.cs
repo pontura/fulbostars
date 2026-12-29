@@ -123,6 +123,12 @@ namespace Fulbo
         public TierData GetScore(int cup, int tierID)
         {
             TierData d = new TierData();
+            if (jsonNode == null || jsonNode["rewards"] == null)
+            {
+                Debug.LogWarning("[Prices] GetScore sin rewards_and_prices todavía: los pido y uso 0");
+                EnsureLoaded();
+                return d;
+            }
             try {
                 string win = jsonNode["rewards"]["matches"][cup.ToString()][tierID.ToString()]["win"];
                 string bonus = jsonNode["rewards"]["matches"][cup.ToString()][tierID.ToString()]["bonus"];

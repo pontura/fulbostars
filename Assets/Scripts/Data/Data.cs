@@ -253,6 +253,45 @@ namespace Fulbo
             dataLoaderManager = GetComponent<DataLoaderManager>();
             dataLoaderManager.Load(LoadReady);
         }
+        // Torneo "La Grieta" jugado desde el modo historia (MainMenu -> Torneo). El partido corre con el
+        // flujo del torneo de PC (PARTYMODE) y al terminar (Prensa) se vuelve al modo historia y al MainMenu.
+        [HideInInspector] public bool storyTournament;
+        MatchData.StateBackup storyMatchBackup;
+        public void InitStoryTournament()
+        {
+            if (!storyTournament)
+            {
+                storyTournament = true;
+                storyMatchBackup = matchData.Backup();
+                CupsData.Instance.levels.EnterTournamentMode();
+                DB.DBManager db = DB.DBManager.Instance;
+                if (db.tournamentsManager == null)
+                {
+                    // Suma los goles al marcador global de la grieta (mismo backend que la versión de PC).
+                    db.tournamentsManager = db.GetComponent<TournamentsManager>();
+                    if (db.tournamentsManager == null)
+                        db.tournamentsManager = db.gameObject.AddComponent<TournamentsManager>();
+                }
+                mode = modes.PARTYMODE;
+            }
+            tournamentsData.lastMatchGoles1 = 0;
+            tournamentsData.lastMatchGoles2 = 0;
+            InitTournament();
+        }
+        public void EndStoryTournament()
+        {
+            if (storyTournament)
+            {
+                storyTournament = false;
+                tournamentsData.SetTournament(false);
+                CupsData.Instance.levels.ExitTournamentMode();
+                ForceMode(modes.STORYMODE);
+                matchData.Reset();
+                matchData.Restore(storyMatchBackup);
+                storyMatchBackup = null;
+            }
+            LoadLevel("MainMenu");
+        }
         public void InitTournament()
         {
             Data.Instance.tournamentsData.SetTournament(true);
@@ -279,6 +318,8 @@ namespace Fulbo
                 Fulbo.Game.GameManager.Instance.OnInit();
             else
             {
+                // Precios/premios: PricesData.Start los saltea si el modo todavía era PARTYMODE (0_Init).
+                pricesData.EnsureLoaded();
                 Debug.Log("LoadReady");
                 Debug.Log("state: " + DB.DBManager.Instance.DbUserData.state);
                 //if(DB.DBManager.Instance.DbUserData.data.gameData.tutorialStep == 0)
@@ -349,6 +390,13 @@ namespace Fulbo
             {
                 InitTournament();
             }
+            else if (storyTournament)
+            {
+                if (tournamentsData.IsTournament() && tournamentsData.lastMatchGoles1 != tournamentsData.lastMatchGoles2)
+                    LoadLevel("Prensa");
+                else
+                    EndStoryTournament(); // empate o partido abandonado
+            }
             else if( Data.Instance.fixtureManager.isFixtureHappening)
             {
                 Data.Instance.fixtureManager.GameOver();
@@ -372,6 +420,11 @@ namespace Fulbo
         }
         public void Back()
         {   
+            if (storyTournament)
+            {
+                EndStoryTournament();
+                return;
+            }
             Reset();
     
             if(IsWebGLMobileFlow())

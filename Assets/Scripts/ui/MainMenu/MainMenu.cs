@@ -117,9 +117,6 @@ namespace Fulbo.UI
             //Data.Instance.matchData.totalTime = settings.duration;            
         }
 
-
-
-
         public void GotoPartyMode()
         {
             Data.Instance.mode = Data.modes.PARTYMODE;

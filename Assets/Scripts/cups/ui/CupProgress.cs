@@ -7,7 +7,6 @@ namespace Fulbo.UI
     public class CupProgress : MonoBehaviour
     {
         [SerializeField] Transform cupContainer;
-        [SerializeField] GameObject cupPlayingPoster;
         [SerializeField] Text title;
         [SerializeField] CupDetails cupDetails;
 
@@ -22,14 +21,12 @@ namespace Fulbo.UI
         }
         
         void SetNoCupSelected() {
-            if(cupPlayingPoster != null) cupPlayingPoster.SetActive(false);
             if (title != null)  title.text = "";
             if (cupDetails != null)  cupDetails.gameObject.SetActive(false);
         }
 
         public void SetCupData()
         {
-            if (cupPlayingPoster != null) cupPlayingPoster.SetActive(true);
             LevelData ld = Data.Instance.matchData.levelData;
             int cupID = ld.cupID;
             int tier = ld.tier;

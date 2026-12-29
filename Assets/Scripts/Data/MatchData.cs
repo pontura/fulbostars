@@ -354,6 +354,46 @@ namespace Fulbo
                 return  actualCharacterLevels_xp[arrID];
             return 0;
         }
+        // Estado del modo historia que pisa el torneo (equipo controlado, joysticks, totales, equipos).
+        public class StateBackup
+        {
+            public int[] players;
+            public bool team1Controlled, team2Controlled;
+            public int totalPlayers, totalCharacters_team1, totalCharacters_team2, secs, totalTime;
+            public int[] charactersPositions;
+            public List<int> team1, team2;
+        }
+        public StateBackup Backup()
+        {
+            StateBackup b = new StateBackup();
+            b.players = players != null ? (int[])players.Clone() : null;
+            b.team1Controlled = team1Controlled;
+            b.team2Controlled = team2Controlled;
+            b.totalPlayers = totalPlayers;
+            b.totalCharacters_team1 = totalCharacters_team1;
+            b.totalCharacters_team2 = totalCharacters_team2;
+            b.secs = secs;
+            b.totalTime = totalTime;
+            b.charactersPositions = charactersPositions != null ? (int[])charactersPositions.Clone() : null;
+            b.team1 = team1 != null ? new List<int>(team1) : new List<int>();
+            b.team2 = team2 != null ? new List<int>(team2) : new List<int>();
+            return b;
+        }
+        public void Restore(StateBackup b)
+        {
+            if (b == null) return;
+            if (b.players != null) players = b.players;
+            team1Controlled = b.team1Controlled;
+            team2Controlled = b.team2Controlled;
+            totalPlayers = b.totalPlayers;
+            totalCharacters_team1 = b.totalCharacters_team1;
+            totalCharacters_team2 = b.totalCharacters_team2;
+            secs = b.secs;
+            totalTime = b.totalTime;
+            if (b.charactersPositions != null) charactersPositions = b.charactersPositions;
+            team1 = b.team1;
+            team2 = b.team2;
+        }
         public void ResetAll()
         {
             Reset();
