@@ -47,6 +47,7 @@ namespace Fulbo.Game.Tutorial
         }
         public void PassBallToCharacter()
         {
+            if (character_to_start == null) return; // paso sin jugador inicial
             character_to_start.characterColliders.Reset();
             Fulbo.Game.GameManager.Instance.ball.PaseTo(character_to_start);
         }

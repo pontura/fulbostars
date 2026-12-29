@@ -165,11 +165,12 @@ namespace Fulbo.UI.Shop
                     c.Reset();
 
                 c.buttonID = _id;
-                GameObject icon;
-                if (_id == 5)
-                    icon = dailyIcons.Find(x => x.key == DB.DBManager.Instance.DbAds.data.bigPrize).icon;
-                else 
-                    icon = dailyIcons.Find(x => x.key == keyName + _id).icon;
+                DailyIcon found = _id == 5
+                    ? dailyIcons.Find(x => x.key == DB.DBManager.Instance.DbAds.data.bigPrize)
+                    : dailyIcons.Find(x => x.key == keyName + _id);
+                // Premio sin ícono en la escena (ej. un tipo nuevo del servidor): usar el del último premio común.
+                if (found == null) found = dailyIcons.Find(x => x.key == keyName + "4");
+                GameObject icon = found != null ? found.icon : null;
 
                 prize = DB.DBManager.Instance.DbAds.data.prizes[_id - 1];
                 if(_id == 1)

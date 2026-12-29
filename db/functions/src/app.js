@@ -763,9 +763,15 @@ async function adsState(tx, uid, econ) {
   const ref = privateRef(uid, "dailyAds");
   const snap = tx ? await tx.get(ref) : await ref.get();
   let d = snap.exists ? snap.data() : null;
+  const pick = () => econ.dailyAds.bigPrizes[Math.floor(Math.random() * econ.dailyAds.bigPrizes.length)];
+  const valid = (p) => econ.dailyAds.bigPrizes.includes(p);
   if (!d || d.day !== today()) {
-    const pick = () => econ.dailyAds.bigPrizes[Math.floor(Math.random() * econ.dailyAds.bigPrizes.length)];
     d = { day: today(), adsDisplayed: 0, bigPrize1: pick(), bigPrize2: pick() };
+    if (tx) tx.set(ref, d);
+    else await ref.set(d);
+  } else if (!valid(d.bigPrize1) || !valid(d.bigPrize2)) {
+    // Premio que ya no existe (ej. "HARD", que el cliente no sabe mostrar): se vuelve a sortear.
+    d = { ...d, bigPrize1: valid(d.bigPrize1) ? d.bigPrize1 : pick(), bigPrize2: valid(d.bigPrize2) ? d.bigPrize2 : pick() };
     if (tx) tx.set(ref, d);
     else await ref.set(d);
   }

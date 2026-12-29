@@ -121,6 +121,12 @@ namespace Fulbo.UI
         {
             SetStepsUIScreen(false);
             CharactersManagerTutorial cm = (CharactersManagerTutorial)GameManager.Instance.charactersManager;
+            // El último ítem del menú es el partido tutorial, no un ejercicio: ir al partido como "saltear todo".
+            if (id > cm.tutorialsManager.GetTotalSteps())
+            {
+                Events.OnSkipAllTutorialSteps();
+                return;
+            }
             cm.Kick();
             cm.tutorialsManager.id = id;
             cm.tutorialPopupUI.DoId(id);
