@@ -39,6 +39,9 @@ namespace Fulbo.Game.Powerups
 		}
         PowerupUIButton GetPowerupButtonByTeam(int teamID)
 		{
+			// en mobile el botón 2 atiende al equipo del usuario, sea cual sea (ver PowerupUIButton.Start); el 1 queda sin uso
+			if (Data.Instance.isMobile && powerupUIButton_team2 != null)
+				return powerupUIButton_team2.TeamID == teamID ? powerupUIButton_team2 : powerupUIButton_team1;
 			if (teamID == 1) return powerupUIButton_team1; else return powerupUIButton_team2;
         }
         private void OnDestroy()
@@ -96,6 +99,7 @@ namespace Fulbo.Game.Powerups
         }
         public bool IsFilled() // is READY TO USE:
         {
+            if (Data.Instance.isMobile) return powerupUIButton_team2.IsFilled();
             return powerupUIButton_team1.IsFilled();
         }
 		//POWERUPS

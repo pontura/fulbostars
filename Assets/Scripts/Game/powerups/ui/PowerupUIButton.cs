@@ -16,6 +16,7 @@ namespace Fulbo.UI
         [SerializeField] PowerupUIScreen screen;
         public Character character;
         [SerializeField] int teamID;
+        public int TeamID { get { return teamID; } }
         [SerializeField] bool isCharging;
         [SerializeField] PowerupUISignalPress powerupUISignalPress;
 
@@ -29,6 +30,18 @@ namespace Fulbo.UI
 
         void Start()
         {
+            if (Data.Instance.isMobile)
+            {
+                // En mobile los controles no cambian de lado: siempre se usa el botón del equipo 2 (izquierda),
+                // que pasa a atender al equipo del usuario. El del equipo 1 taparía los botones de la derecha.
+                if (teamID == 1)
+                {
+                    panel.SetActive(false);
+                    return; // sin suscribirse a los eventos no aparece nunca
+                }
+                if (teamID == 2 && Data.Instance.matchData.players[0] == 1)
+                    teamID = 1;
+            }
             Events.OnPowerupIncrease += OnPowerupIncrease;
             Events.LoseBall += LoseBall;
             Events.OnBallKicked += OnBallKicked;
