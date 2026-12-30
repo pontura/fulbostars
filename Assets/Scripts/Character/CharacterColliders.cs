@@ -74,7 +74,8 @@ namespace Fulbo.Game
         }
         void SetVelocity(Vector3 value)
         {
-            if (rb == null) return;
+            // kinematic: Unity ignora la velocidad y tira un warning por llamada (eran miles por partido)
+            if (rb == null || rb.isKinematic) return;
             rb.linearVelocity = value;
         }
         private void OnCollisionEnter(Collision collision)

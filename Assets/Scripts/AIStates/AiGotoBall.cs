@@ -46,6 +46,12 @@ namespace Fulbo.Game.AIs
 
             if (ai.character.states.currentState.type != CharacterStates.types.DASH)
             {
+                // quedó suelta mientras iban dos: sigue solo el que está más cerca
+                if (ai.TeammateIsGoingToFreeBall(true))
+                {
+                    SetState(ai.GetStateWhileTeammateGoes());
+                    return State();
+                }
                 dash = false;
                 if (characterWithBall == null)
                 {

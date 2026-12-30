@@ -44,6 +44,10 @@ namespace Fulbo.Game
         {
             return characterReceiver;
         }
+        public bool WillKickOnReceive(Character character) // le pega de primera (volea / pared)
+        {
+            return character == GetReceiver() && receiverState != receiverStates.NONE;
+        }
         public bool CheckForStrategy(Character character)
         {
             if (character == GetReceiver())

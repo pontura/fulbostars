@@ -223,7 +223,10 @@ namespace Fulbo
             float limit = 0.4f;
             if (distanceToGoalNormalized > limit)
             {
-                dir.x /= 1.25f + (distanceToGoalNormalized - limit);
+                float reduction = 1.25f + (distanceToGoalNormalized - limit);
+                dir.x /= reduction;
+                // el usuario apunta: recorta parejo para que salga hacia donde marca la flecha
+                if (character.isBeingControlled) dir.z /= reduction;
             }
             return dir;
         }
@@ -266,7 +269,7 @@ namespace Fulbo
                     {
                         character.ballCatcher.LookAt(gk_opponent.transform.position);
                         dir = character.ballCatcher.pivot.transform.forward;
-                        Debug.Log("Iman al GK");
+                        //Debug.Log("Iman al GK");
                         Fulbo.Game.GameManager.Instance.ball.KickBallTo(gk_opponent);
                     }
                     else
@@ -276,7 +279,7 @@ namespace Fulbo
                         {
                             character.ballCatcher.LookAt(gk_opponent.transform.position);
                             dir = character.ballCatcher.pivot.transform.forward;
-                            Debug.Log("Tira a las manos " + gk_opponent.transform.position + " dir: " + dir);
+                            //Debug.Log("Tira a las manos " + gk_opponent.transform.position + " dir: " + dir);
                         }
                         //else if(rand <80) // ARRIBA:
                         //{
@@ -290,7 +293,7 @@ namespace Fulbo
                             if (character.transform.position.z > 0)  d.z *= -1;
                             character.ballCatcher.LookAt(d);
                             dir = character.ballCatcher.pivot.transform.forward;
-                            Debug.Log("Tira PALOS");
+                            //Debug.Log("Tira PALOS");
                         }
                     }
                 }

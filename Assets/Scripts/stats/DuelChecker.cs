@@ -210,7 +210,7 @@ namespace Fulbo.Game
             xtra += " [dist to GK: " + ball_gk + " da:" + directionValue + " (dex: " + character.characterStats.dexterity + ")] ";
             total1 += directionValue;
 
-            Debug.Log("total1: " + total1 + " pow: " + SetPow(total1));
+            //Debug.Log("total1: " + total1 + " pow: " + SetPow(total1));
 
             string t1 = "ACC";
             string t2 = "AV";

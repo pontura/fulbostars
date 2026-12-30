@@ -453,10 +453,14 @@ namespace Fulbo.Game
                 else
                     minSpeed = stats.speed;
 
-                if(speed <= minSpeed)
-                    states.Move(1);
-                else
-                    states.Move(2);
+                // si está parado y apuntando, arriba/abajo solo mueve la mira (no corre en el lugar)
+                if (!states.aiming || direction != Vector2.zero)
+                {
+                    if (speed <= minSpeed)
+                        states.Move(1);
+                    else
+                        states.Move(2);
+                }
 
                 int dir = 0;
                 if (_x < 0)
@@ -466,6 +470,7 @@ namespace Fulbo.Game
                 states.LookTo(dir);
             }
             Vector3 aimVector = (Vector3.right * _x * speed * Time.deltaTime) + (Vector3.forward * _y * speed * Time.deltaTime);
+            float aimInput = _y;
             if (states.aiming)
             {
                 _x = direction.x;
@@ -493,11 +498,13 @@ namespace Fulbo.Game
 
             if (forwardVector != Vector3.zero && states.currentState.type == CharacterStates.types.LUJITO)
                 forwardVector *= stats.lujito_multiplier;
-            if (states.aiming)
-                aimVector = aimVector / (Time.deltaTime * 5000);
-
             if (ballCatcher != null && ballCatcher.isOn)
-                ballCatcher.RotateTo(aimVector);
+            {
+                if (states.aiming)
+                    ballCatcher.AimToGoal(aimInput);
+                else
+                    ballCatcher.RotateTo(aimVector);
+            }
 
 
             if ((pos.x > limits_x.y && forwardVector.x > 0) || (pos.x < limits_x.x && forwardVector.x < 0))
@@ -576,6 +583,7 @@ namespace Fulbo.Game
             if (type != types.GOALKEEPER)
                 states.Jump();
         }
+        static readonly WaitForEndOfFrame waitForEndOfFrame = new WaitForEndOfFrame(); // uno solo para todos, no genera basura
         Coroutine runCoroutine;
         public void SuperRun()
         {
@@ -612,7 +620,7 @@ namespace Fulbo.Game
             {
                 d += Time.deltaTime;
                 speed = Mathf.Lerp(speed, to, 0.15f);
-                yield return new WaitForEndOfFrame();
+                yield return waitForEndOfFrame;
             }
             speed = to;
 
@@ -622,14 +630,14 @@ namespace Fulbo.Game
             while (d < duration)
             {
                 d += Time.deltaTime;
-                yield return new WaitForEndOfFrame();
+                yield return waitForEndOfFrame;
             }
 
             //baja
             while (speed > minSpeed)
             {
                 speed -= stats.speedRunFade * Time.deltaTime;
-                yield return new WaitForEndOfFrame();
+                yield return waitForEndOfFrame;
             }
             if (Fulbo.Game.GameManager.Instance.state == Fulbo.Game.GameManager.states.PLAYING)
             {
@@ -686,7 +694,7 @@ namespace Fulbo.Game
                 states.UpdatedByCharacter();
                 ai.UpdatedByCharacter();
 
-                if (ai.ball != null && ai.ball.character == this && !IsMoving())
+                if (ai.ball != null && ai.ball.character == this && !IsMoving() && !states.aiming)
                 {
                     _stillWithBallTimer += Time.deltaTime;
                     if (_stillWithBallTimer >= 1f)

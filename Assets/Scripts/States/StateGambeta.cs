@@ -11,7 +11,7 @@ namespace Fulbo.Game.States
         }
         public override void SetActive()
         {
-            Debug.Log("______GAMBETA");
+            //Debug.Log("______GAMBETA");
             base.SetActive();
             AudioManager.Instance.PlaySoundOneShot("shouts", "ingame/voices/game_vox_yea", false);
             animName = "gambeta";

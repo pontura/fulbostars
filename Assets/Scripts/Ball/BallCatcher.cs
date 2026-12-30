@@ -133,9 +133,22 @@ namespace Fulbo.Game
             targetPos.y = pivot.transform.position.y;
             pivot.transform.LookAt(targetPos);
         }
-        float maxRot = 3f;
+        [Header("Apuntar al arco (barra de potencia)")]
+        [Tooltip("Hasta dónde se puede apuntar desde el centro del arco (los palos están en ~5.2)")]
+        [SerializeField] float aimMaxZ = 4.4f;
+        [Tooltip("Velocidad con la que se mueve la mira sobre la línea del arco (unidades por segundo)")]
+        [SerializeField] float aimSpeed = 18f;
+        float aimZ; // punto de la línea del arco al que apunta: 0 = centro
         float timer = 0;
 
+        // input: -1 (abajo) a 1 (arriba). Mueve la mira de a poco; al soltar queda donde estaba
+        public void AimToGoal(float input)
+        {
+            aimZ = Mathf.Clamp(aimZ + Mathf.Clamp(input, -1f, 1f) * aimSpeed * Time.deltaTime, -aimMaxZ, aimMaxZ);
+            float goalX = GameManager.Instance.stadiumData.active.GetAssetBySelectedSize().size_x / 2;
+            if (character.teamID == 1) goalX *= -1;
+            LookAt(new Vector3(goalX, 0, aimZ));
+        }
         public void RotateTo(Vector3 targetPos)
         {
             //evita los goles en contra:
@@ -150,19 +163,7 @@ namespace Fulbo.Game
             timer += Time.deltaTime;
             if (kickID == 1)
             {
-                Vector3 to = new Vector3();
-                to.y = container.transform.position.y;
-                to.z = targetPos.z * 10000;
-
-                if (to.z > maxRot)
-                    to.z = maxRot;
-                else if (to.z < -maxRot)
-                    to.z = -maxRot;
-
-                to.x = (Fulbo.Game.GameManager.Instance.stadiumData.active.GetAssetBySelectedSize().size_x / 2) + 2;
-                if (character.teamID == 1) to.x *= -1;
-
-                LookAt(to);
+                AimToGoal(targetPos.z == 0 ? 0 : Mathf.Sign(targetPos.z));
                 return;
             }
             else
@@ -308,6 +309,7 @@ namespace Fulbo.Game
         {
             signal.SetActive(true);
             this.kickID = kickID;
+            aimZ = 0;
             value = 0;
             Color arrowColor = Color.yellow;
             switch (kickID)

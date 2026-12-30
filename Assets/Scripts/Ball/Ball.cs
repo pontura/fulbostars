@@ -32,6 +32,16 @@ namespace Fulbo.Game
         Vector3 ballScale;
         GameObject ballAsset;
 
+        [Header("Control de la pelota")]
+        [Tooltip("Cuánto puede estar por encima de su altura en reposo para poder agarrarla. Más alta: rebota en el jugador")]
+        [SerializeField] float catchHeightMargin = 0.2f;
+        [Tooltip("Velocidad del impacto a partir de la cual un pelotazo tira al jugador al piso")]
+        [SerializeField] float knockDownSpeed = 18f;
+        [Tooltip("Al picar: 0 = frena por la fricción del piso, 1 = resbala sin perder velocidad horizontal")]
+        [Range(0, 1)] [SerializeField] float floorSlide = 0.7f;
+        float restHeight; // altura local del centro de la pelota apoyada en el piso (el piso está en y local = 0)
+        Vector3 lastVelocity; // velocidad antes del último paso de física
+
         public void Init(GameObject _ballAsset)
         {
             if (GameRecorder.Manager.Instance().state == GameRecorder.Manager.states.PLAYING)
@@ -54,6 +64,7 @@ namespace Fulbo.Game
 
             container = transform.parent;
             this.rb = GetComponent<Rigidbody>();
+            restHeight = GetComponent<SphereCollider>().radius * transform.localScale.y;
             combaFX = GetComponent<CombaFX>();
             ballRaycast = GetComponent<BallRaycast>();
             Reset();
@@ -243,6 +254,56 @@ namespace Fulbo.Game
             character.Jump();
            // print("HeadToDefend " + character.avatarName + "  transform.eulerAngles: " + transform.eulerAngles + " teamID: " + character.teamID);
         }
+        private void FixedUpdate()
+        {
+            lastVelocity = rb.linearVelocity;
+        }
+        bool IsLowEnoughToCatch()
+        {
+            return transform.localPosition.y <= restHeight + catchHeightMargin;
+        }
+        // y global de la pelota apoyada en el piso
+        public float GetRestWorldY()
+        {
+            return container.position.y + restHeight;
+        }
+        // Al picar recupera parte de la velocidad horizontal que le sacó la fricción
+        void SlideOnFloor()
+        {
+            Vector3 before = lastVelocity; before.y = 0;
+            Vector3 after = rb.linearVelocity; after.y = 0;
+            if (before.sqrMagnitude <= after.sqrMagnitude || Vector3.Dot(before, after) <= 0) return;
+
+            Vector3 v = Vector3.Lerp(after, before, floorSlide);
+            v.y = rb.linearVelocity.y;
+            rb.linearVelocity = v;
+        }
+        // La física ya la hizo rebotar contra el collider: acá solo van las consecuencias
+        void BounceOnCharacter(Character _character, float impactSpeed)
+        {
+            GameManager.Instance.charactersManager.charactersStrategy.ResetStates();
+            if (impactSpeed > 11)
+            {
+                AudioManager.Instance.PlayBallSound(StadiumsData.Instance.active.ball_hit_character_hard);
+                Events.OnBallHitCharacter(_character);
+            }
+            else
+                AudioManager.Instance.PlayBallSound(StadiumsData.Instance.active.ball_hit_character_soft);
+
+            if (impactSpeed >= knockDownSpeed)
+                _character.states.Hitted();
+        }
+        // Si cayó al piso sin despegarse del jugador no hay otro OnCollisionEnter: la agarra acá
+        private void OnCollisionStay(Collision collision)
+        {
+            if (isRecordedMatch || character != null) return;
+            if (game == null || game.state != GameManager.states.PLAYING) return;
+            if (collision.gameObject.tag != "Player" || !IsLowEnoughToCatch()) return;
+
+            Character ch = collision.gameObject.GetComponent<Character>();
+            if (ch == null || ch.type == Character.types.GOALKEEPER) return;
+            CheckToGetBall(ch);
+        }
         private void OnCollisionEnter(Collision collision)
         {
             if (isRecordedMatch || GameManager.Instance.state == GameManager.states.GOAL) return;
@@ -250,6 +311,7 @@ namespace Fulbo.Game
                 combaFX.Reset();
             if (collision.gameObject.tag == "Floor")
             {
+                SlideOnFloor();
                 float _y = rb.linearVelocity.y;
                 if (_y > 4.5f)
                 {
@@ -346,41 +408,13 @@ namespace Fulbo.Game
                         }
                     }                    
                 }
+                // Alta: rebota (salvo que el receptor le vaya a pegar de primera)
+                else if (character == null && !IsLowEnoughToCatch()
+                    && !GameManager.Instance.charactersManager.charactersStrategy.WillKickOnReceive(characterThatCollide))
+                    BounceOnCharacter(characterThatCollide, collision.relativeVelocity.magnitude);
                 else if (GameManager.Instance.charactersManager.charactersStrategy.CheckForStrategy(characterThatCollide)) return;
-                else if (character != null)
+                else
                     CheckToGetBall(characterThatCollide);
-                else if(transform.localPosition.y < characterThatCollide.stats.height_to_dominate_ball)
-                {
-                    CheckToGetBall(characterThatCollide);
-                }              
-                else// if (transform.localPosition.y < characterThatCollide.stats.height_to_dominate_ball+1)
-                {
-                    //media altura:
-                    float force = Mathf.Abs(rb.linearVelocity.x) + Mathf.Abs(rb.linearVelocity.z);
-                    bool canControllBall = characterThatCollide.stats.CanControllTheBallOnAir(force);
-                    
-                    print("Ball Height: " + transform.localPosition.y + "  force: " + force + "  canControllBall: " + canControllBall);
-                    if (force > 11)
-                        AudioManager.Instance.PlayBallSound(StadiumsData.Instance.active.ball_hit_character_hard);
-                    else
-                        AudioManager.Instance.PlayBallSound(StadiumsData.Instance.active.ball_hit_character_soft);
-
-                    Character.PositionsInGame p = characterThatKicked.GetPosition();
-                    if (p == Character.PositionsInGame.IN_AREA_DEFENDING)
-                    {
-                        HeadToDefend(characterThatCollide);
-                    } else if (canControllBall && character == null)
-                    {
-                        print("canControllBall");
-                        CharacterCatchBall(characterThatCollide);
-                        return;
-                    }
-                    else
-                    {
-                        HeadToDefend(characterThatCollide);
-                    }
-                    Events.OnBallHitCharacter(characterThatCollide);
-                }
             }
         }
         void GKDespeja(Character _character)
@@ -723,7 +757,7 @@ namespace Fulbo.Game
             if (Mathf.Abs(transform.position.z) > area_z) return false;
             float vel = rb.linearVelocity.x + rb.linearVelocity.z;
             if (Mathf.Abs(vel) > 6) return false;
-            print(teamID + " + _______IsDeadAndInArea vel:" + vel);
+            //print(teamID + " + _______IsDeadAndInArea vel:" + vel);
 
             return true;
         }

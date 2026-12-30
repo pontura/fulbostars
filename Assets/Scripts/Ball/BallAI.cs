@@ -74,7 +74,10 @@ namespace Fulbo.Game
             if (ball.kickType == CharacterStates.kickTypes.CENTRO) speed_y /= 2;
 
             Vector3 targetPos = target.transform.position;
-            float target_y = target.transform.position.y;
+            // A los jugadores se la tira al piso: si les llega alta no la pueden dominar
+            if (target.type != Character.types.GOALKEEPER)
+                targetPos.y = ball.GetRestWorldY();
+            float target_y = targetPos.y;
             if (ball.kickType == CharacterStates.kickTypes.CENTRO)
             {
                 target_y = 2f;

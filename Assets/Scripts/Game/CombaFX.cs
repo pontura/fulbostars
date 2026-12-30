@@ -6,7 +6,8 @@ namespace Fulbo.Game
     {
         int control_id;
         Rigidbody rb;
-        float force = 1500;
+        [Tooltip("Fuerza de la comba al apretar arriba/abajo con la pelota en el aire")]
+        [SerializeField] float combaForce = 800;
         [SerializeField] GameObject combaSignal;
         [SerializeField] GameObject up;
         [SerializeField] GameObject down;
@@ -46,7 +47,7 @@ namespace Fulbo.Game
             if (Fulbo.Game.GameManager.Instance != null)
             {
                 float _y = GameManager.Instance.inputManagerGame._y;
-                float forceReal = force * _y * (Time.deltaTime);
+                float forceReal = combaForce * _y * (Time.deltaTime);
                 rb.AddForce(Vector3.forward * forceReal);
                 if(isOn)
                     SetComba(_y);

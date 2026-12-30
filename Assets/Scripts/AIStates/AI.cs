@@ -193,6 +193,43 @@ namespace Fulbo.Game.AIs
                 }
             }
         }
+        // Con la pelota suelta va a buscarla uno solo por equipo.
+        // onlyIfCloser: solo cuenta a los que están más cerca que yo (para desempatar si ya van dos)
+        public bool TeammateIsGoingToFreeBall(bool onlyIfCloser)
+        {
+            if (ball.character != null) return false;
+            float myDistance = GetDistanceToBall();
+            foreach (Character ch in character.charactersManager.GetCharactersByTeam(character.teamID))
+            {
+                if (ch == character || ch.type == Character.types.GOALKEEPER) continue;
+                if (!ch.gameObject.activeInHierarchy || !ch.states.CanMove()) continue; // caído, festejando, etc
+
+                float distance = ch.ai.GetDistanceToBall();
+                bool isCloser = distance < myDistance || (distance == myDistance && ch.orderID < character.orderID);
+                if (ch.isBeingControlled)
+                {
+                    // al usuario no lo maneja la IA: cuenta si está más cerca y corre hacia la pelota
+                    if (isCloser && ch.ai.IsRunningToBall()) return true;
+                }
+                else if (ch.ai.currentState is AiGotoBall && (isCloser || !onlyIfCloser))
+                    return true;
+            }
+            return false;
+        }
+        bool IsRunningToBall()
+        {
+            Vector2 dir = character.GetDirection();
+            if (dir == Vector2.zero) return false;
+            Vector3 toBall = ball.transform.position - transform.position;
+            return Vector2.Dot(dir.normalized, new Vector2(toBall.x, toBall.z).normalized) > 0.7f;
+        }
+        // qué hace el que no va a buscar la pelota suelta: acompaña según quién la tocó último
+        public AIState GetStateWhileTeammateGoes()
+        {
+            if (ball.characterThatKicked != null && ball.characterThatKicked.teamID != character.teamID)
+                return aiPositionDefending;
+            return aiPositionAttacking;
+        }
         void ResetGoingToBall()
         {
             foreach (Character ch in character.charactersManager.GetCharactersByTeam(character.teamID))

@@ -65,6 +65,12 @@ namespace Fulbo.Game.AIs
                 Debug.Log("[ AI ____Cambió de:" + state.type + " --> " + _newState.type + "]");
 
             if (_newState == null) return;
+            if (_newState is AiGotoBall && ai.TeammateIsGoingToFreeBall(false))
+            {
+                // ya va un compañero: si estaba quieto se acomoda, si no sigue en lo que estaba
+                if (ai.currentState == ai.aiIdle) SetState(ai.GetStateWhileTeammateGoes());
+                return;
+            }
             ai.currentState = _newState;
             ai.currentState.SetActive();
             ai.SetNewDebugColor(ai.currentState.color);
